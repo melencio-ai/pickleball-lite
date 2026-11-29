@@ -222,3 +222,77 @@
     .site-hero.product-hero .site-hero-copy { padding:1.6rem 1rem .4rem; }
     .product-hero-visual { padding:0 .5rem .6rem; }
 }
+
+/* Product website footer only; venue and booking footers retain their styles. */
+.site-footer.product-footer {
+    padding-block:0;
+    background:var(--brand-tint);
+    border-top:1px solid var(--brand-border);
+}
+.site-footer .product-footer-inner { display:block; }
+.product-footer-main {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
+    gap:clamp(1.5rem,4vw,3.5rem);
+    padding:1.35rem 0;
+}
+.product-footer-brand {
+    display:flex;
+    align-items:center;
+    min-height:40px;
+    padding-right:clamp(1.5rem,4vw,3.5rem);
+    border-right:1px solid var(--brand-border);
+    color:var(--ink);
+    font-size:1.35rem;
+    font-weight:700;
+    line-height:1.2;
+    letter-spacing:-.025em;
+    text-decoration:none;
+    white-space:nowrap;
+}
+.product-footer-links {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:center;
+    gap:.5rem 1.5rem;
+    min-width:0;
+}
+.product-footer-links a {
+    display:inline-flex;
+    align-items:center;
+    gap:.55rem;
+    min-height:40px;
+    min-width:0;
+    font-size:.9rem;
+    font-weight:600;
+    color:var(--brand-ink);
+    text-decoration:underline;
+    text-decoration-thickness:1px;
+    text-underline-offset:4px;
+}
+.product-footer-links a svg { width:19px; height:19px; flex:0 0 19px; }
+.product-footer-links a span { overflow-wrap:anywhere; }
+.product-footer a:hover { color:var(--brand-hover); }
+.product-footer a:focus-visible { outline:3px solid var(--brand-focus); outline-offset:4px; border-radius:3px; }
+.product-footer .product-footer-legal {
+    margin:0;
+    padding:1.05rem 0 1.25rem;
+    border-top:1px solid var(--brand-border);
+    color:var(--muted);
+}
+.product-footer .legal-links { gap:.65rem 1.5rem; font-size:.8rem; }
+@media(max-width:850px) {
+    .product-footer-main { grid-template-columns:1fr; gap:.75rem; padding:1.15rem 0; }
+    .product-footer-brand { border-right:0; padding-right:0; min-height:32px; }
+    .product-footer-links { justify-content:flex-start; column-gap:clamp(1.25rem,4vw,2.5rem); }
+}
+@media(max-width:600px) {
+    .product-footer-main { gap:.65rem; padding:1.1rem 0; }
+    .product-footer-links { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
+    .product-footer-links a { min-height:44px; width:fit-content; max-width:100%; }
+    .product-footer .product-footer-legal { padding:1rem 0 1.15rem; }
+    .product-footer .legal-links { justify-content:flex-start; gap:.45rem 1.25rem; }
+    .product-footer .legal-links a { display:inline-flex; align-items:center; min-height:34px; }
+}

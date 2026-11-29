@@ -7,7 +7,7 @@
     <link rel="canonical" href="{{ route('product.home') }}">
     <x-platform-favicon/>
     <link rel="stylesheet" href="{{ asset('app.css') }}?v=tenant1">
-    <link rel="stylesheet" href="{{ asset('landing.css') }}?v=hero1">
+    <link rel="stylesheet" href="{{ asset('landing.css') }}?v=footer2">
 <link rel="stylesheet" href="/legal.css?v=1">
 <link rel="stylesheet" href="/workspace.css?v=1">
 <script src="/workspace.js?v=1" defer></script>
@@ -133,14 +133,24 @@
             </section>
         </section>
     </main>
-    <footer class="site-footer">
-        <div class="site-container">
-            <span>Pickle Lite</span>
-            <a href="mailto:hello@picklelite.cloud">hello@picklelite.cloud</a>
-            <a href="https://www.facebook.com/pickleliteapp" target="_blank" rel="noopener noreferrer">Facebook page</a>
-            <a href="{{ route('app.login') }}">Venue staff sign in</a>
+    <footer class="site-footer product-footer">
+        <div class="site-container product-footer-inner">
+            <div class="product-footer-main">
+                <a class="product-footer-brand" href="{{ route('product.home') }}">Pickle Lite</a>
+                <div class="product-footer-links">
+                    <a href="mailto:hello@picklelite.cloud">
+                        <x-workspace-icon name="mail"/><span>hello@picklelite.cloud</span>
+                    </a>
+                    <a href="https://www.facebook.com/pickleliteapp" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M13 22V12h3l.5-3H13V7.5c0-1 .5-1.5 1.5-1.5H17V3.5h-2.5C11.5 3.5 10 5 10 8v1H7v3h3v10"/></svg><span>Facebook page</span>
+                    </a>
+                    <a href="{{ route('app.login') }}">
+                        <x-workspace-icon name="user"/><span>Venue staff sign in</span>
+                    </a>
+                </div>
+            </div>
+            <div class="legal-footer product-footer-legal"><x-legal-links :subscription="true"/></div>
         </div>
-        <div class="legal-footer"><x-legal-links :subscription="true"/></div>
     </footer>
     <div class="site-mobile-cta"><a class="site-button site-primary" href="{{ $signupUrl }}">{{ $selfSignup?'Start free trial':'Get started' }}</a></div>
     <script src="{{ asset('landing-navigation.js') }}?v=2" defer></script>
