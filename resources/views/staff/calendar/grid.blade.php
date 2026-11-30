@@ -33,6 +33,9 @@
             @endforelse
         </section>
     @else
+        @php
+            $freeCells = collect($grid['free'])->keyBy(fn ($slot) => $slot['row'].':'.$slot['column']);
+        @endphp
         <div class="compact-calendar-scroll" data-calendar-scroll tabindex="0" aria-label="Court calendar. Scroll to see all courts and times.">
             <div class="compact-calendar-grid" style="--court-count:{{ $courts->count() }}; --slot-count:{{ max(1, count($grid['slots'])) }}">
                 <div class="calendar-corner">Time</div>
@@ -45,16 +48,19 @@
                 @foreach($grid['slots'] as $slot)
                     <div class="calendar-time-label" style="grid-row:{{ $slot['row'] }};grid-column:1">{{ $slot['label'] }}</div>
                     @foreach($courts->values() as $i => $court)
-                        <div class="calendar-cell" style="grid-row:{{ $slot['row'] }};grid-column:{{ $i + 2 }}" aria-hidden="true"></div>
+                        @php($freeSlot = $freeCells->get($slot['row'].':'.($i + 2)))
+                        @if($freeSlot)
+                            <a class="calendar-cell calendar-free-slot" style="grid-row:{{ $slot['row'] }};grid-column:{{ $i + 2 }}"
+                               href="{{ \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => 'new', 'date' => $date, 'court' => $court->id, 'start' => $freeSlot['time']]) }}"
+                               data-calendar-modal data-calendar-key="slot-{{ $court->id }}-{{ $freeSlot['time'] }}"
+                               aria-label="Add to {{ $court->name }} at {{ $slot['label'] }}"
+                               title="Add to {{ $court->name }} at {{ $slot['label'] }}">
+                                <x-booking-icon name="plus"/>
+                            </a>
+                        @else
+                            <div class="calendar-cell calendar-cell--unavailable" style="grid-row:{{ $slot['row'] }};grid-column:{{ $i + 2 }}" aria-hidden="true"></div>
+                        @endif
                     @endforeach
-                @endforeach
-                @foreach($grid['free'] as $slot)
-                    <a class="calendar-free-slot" style="grid-row:{{ $slot['row'] }};grid-column:{{ $slot['column'] }}"
-                       href="{{ \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => 'new', 'date' => $date, 'court' => $slot['court']->id, 'start' => $slot['time']]) }}"
-                       data-calendar-modal data-calendar-key="slot-{{ $slot['court']->id }}-{{ $slot['time'] }}"
-                       aria-label="Add booking on {{ $slot['court']->name }} at {{ \Carbon\CarbonImmutable::parse($slot['time'])->format('g:i A') }}">
-                        <span aria-hidden="true">+</span>
-                    </a>
                 @endforeach
                 @foreach($grid['events'] as $event)
                     <a class="calendar-event calendar-event--{{ $event['status'] }} {{ $event['rows'] === 1 ? 'calendar-event--short' : '' }}"
