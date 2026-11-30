@@ -27,7 +27,6 @@
     const nav = document.getElementById('workspace-navigation');
     const media = matchMedia('(max-width: 850px)');
     const more = document.querySelector('[data-mobile-more]');
-    const mobileSwitch = document.querySelector('[data-mobile-workspace-switch]');
     if (toggle && nav) {
         const key = 'pickle-sidebar-' + (body.dataset.workspaceUser || '');
         const main = document.querySelector('body > main');
@@ -44,18 +43,7 @@
             if(open)nav.querySelector('[data-mobile-more-close]')?.focus({preventScroll:true});
             if(restoreFocus)(media.matches ? more : toggle)?.focus({preventScroll:true});
         };
-        const refresh = () => {
-            setOpen(false);
-            if(mobileSwitch) {
-                if(media.matches) {
-                    mobileSwitch.setAttribute('aria-haspopup','dialog');
-                    mobileSwitch.setAttribute('aria-controls','workspace-switcher');
-                    mobileSwitch.setAttribute('aria-expanded','false');
-                } else {
-                    for(const attr of ['aria-haspopup','aria-controls','aria-expanded'])mobileSwitch.removeAttribute(attr);
-                }
-            }
-        };
+        const refresh = () => setOpen(false);
         more?.addEventListener('click',()=>setOpen(!body.classList.contains('workspace-open'),body.classList.contains('workspace-open')));
         toggle.addEventListener('click', () => {
             if (media.matches) {setOpen(!body.classList.contains('workspace-open'));return;}
@@ -102,8 +90,8 @@
         const close=switcher.querySelector('[data-workspace-switch-close]');
         let pointerOutside=false,opener=null;
         const outside=e=>{const rect=switcher.getBoundingClientRect();return e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom;};
-        for(const trigger of [switchTrigger,mobileSwitch].filter(Boolean))trigger.addEventListener('click',event=>{
-            if(trigger===mobileSwitch && !media.matches)return;
+        switchTrigger.addEventListener('click',event=>{
+            const trigger=switchTrigger;
             if(event.button!==0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)return;
             event.preventDefault();
             if(switcher.open)return;
@@ -114,8 +102,8 @@
         switcher.addEventListener('pointerdown',event=>{pointerOutside=event.target===switcher && outside(event);});
         switcher.addEventListener('click',event=>{if(pointerOutside && event.target===switcher && outside(event))switcher.close();pointerOutside=false;});
         switcher.addEventListener('close',()=>{
-            if(opener!==mobileSwitch || media.matches)opener?.setAttribute('aria-expanded','false');
-            if(opener===switchTrigger && nav?.inert)(media.matches?more:toggle)?.focus();
+            opener?.setAttribute('aria-expanded','false');
+            if(media.matches && body.classList.contains('workspace-open'))more?.focus({preventScroll:true});
             else opener?.focus({preventScroll:true});
             opener=null;
         });
