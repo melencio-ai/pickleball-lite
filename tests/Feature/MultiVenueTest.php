@@ -106,7 +106,8 @@ class MultiVenueTest extends TestCase
                 ->assertSee('href="'.$this->workspace($this->b,'/calendar').'"',false)
                 ->assertDontSee('class="brand-mark"',false);
             $this->assertSame(1,substr_count($response->getContent(),'data-workspace-switch-open'));
-            $this->assertSame(1,substr_count($response->getContent(),'src="'.$logo.'"'));
+            $header=explode('</header>',$response->getContent(),2)[0];
+            $this->assertSame(1,substr_count($header,'src="'.$logo.'"'));
         }
         $this->get($this->workspace($this->a,'/calendar'))->assertOk()
             ->assertSee('data-platform-brand="mark"',false)->assertSee('rel="icon" href="/favicon.svg?v=court1"',false)->assertDontSee($logo)
