@@ -49,6 +49,8 @@
     overflow: hidden;
     display: grid;
     place-items: center;
+    width: 100%;
+    min-width: 0;
     min-height: 270px;
     aspect-ratio: 1.65;
     border: 1px solid var(--scene-line);
@@ -390,6 +392,8 @@
 
     .product-feature-copy h3 { max-width: 23ch; }
     .feature-scene { min-height: 248px; }
+    .feature-booking-phone { justify-self: end; margin-inline: 0 4%; }
+    .feature-booking-summary { left: 4%; max-width: 41%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
