@@ -208,6 +208,53 @@ class OpenPlayTest extends TestCase
         $this->assertDatabaseCount('open_play_registrations', 2);
     }
 
+    public function test_staff_payment_links_open_for_new_and_existing_pending_reservations(): void
+    {
+        $this->signIn();
+        $session = $this->publish();
+        $response = $this->postJson(route('staff.open-play.register', $session->id), $this->player())->assertOk();
+        $player = OpenPlayRegistration::firstOrFail();
+        $playerModal = route('staff.calendar.modal', ['kind' => 'player-payment', 'record' => $player->id]);
+        $response->assertJsonPath('modal_url', $playerModal);
+        $this->get($playerModal, ['X-Calendar-Fragment' => '1'])->assertOk()
+            ->assertSee('Payment link')->assertSee('Pending payment')->assertSee('data-staff-payment-qr')
+            ->assertSee(route('open-play.payment', $player->payment_token))->assertSee('Copy payment link');
+        $this->get(route('staff.open-play.show', $session->id))->assertOk()->assertSee($playerModal);
+        $this->assertNull($player->fresh()->paid_at);
+
+        $otherCourt = $this->venue->courts()->orderBy('id')->skip(1)->firstOrFail();
+        $response = $this->postJson(route('staff.book'), array_replace($this->booking(), ['court_id' => $otherCourt->id]))->assertOk();
+        $booking = Booking::firstOrFail();
+        $bookingModal = route('staff.calendar.modal', ['kind' => 'booking-payment', 'record' => $booking->id, 'date' => '2030-01-11']);
+        $response->assertJsonPath('modal_url', $bookingModal);
+        $this->get($bookingModal, ['X-Calendar-Fragment' => '1'])->assertOk()
+            ->assertSee('Pending payment')->assertSee('data-staff-payment-qr')
+            ->assertSee(route('book.payment', $booking->payment_token))->assertSee('Open payment page in a new tab');
+        $this->assertNull($booking->fresh()->paid_at);
+
+        $other = Venue::create(['name' => 'Other venue', 'address' => '', 'phone' => '', 'timezone' => 'Asia/Manila']);
+        $user = $other->users()->create(['name' => 'Other', 'email' => 'share-other@example.test', 'password' => 'sample-password', 'role' => 'staff']);
+        $this->actingAs($user);
+        $this->get($playerModal)->assertNotFound();
+        $this->get($bookingModal)->assertNotFound();
+
+        $this->signIn();
+        $this->travel(21)->minutes();
+        $this->get($playerModal)->assertOk()->assertDontSee('data-staff-payment-qr')->assertDontSee($player->payment_token);
+        $this->get($bookingModal)->assertOk()->assertDontSee('data-staff-payment-qr')->assertDontSee($booking->payment_token);
+    }
+
+    public function test_staff_open_play_form_redirects_to_the_new_players_payment_modal(): void
+    {
+        $this->signIn();
+        $session = $this->publish();
+        $response = $this->post(route('staff.open-play.register', $session->id), $this->player());
+        $player = OpenPlayRegistration::firstOrFail();
+        $url = route('staff.open-play.show', ['session' => $session->id, 'registration' => $player->id, 'focus' => 'share']);
+        $response->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('data-initial-url')->assertSee('player-payment/'.$player->id);
+    }
+
     private function signIn(): void
     {
         $user = $this->venue->users()->firstOrCreate(['email' => 'open-play@example.test'], [

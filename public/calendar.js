@@ -52,6 +52,7 @@
             if (!fragment) throw new Error('Unable to load the details. Please refresh or sign in again.');
             if (request.signal.aborted || !dialog.open) return;
             content.replaceChildren(fragment);
+            window.PickleStaffPayment?.(content);
             updateRecurrence();
             updateCountdowns();
             content.querySelector('h2')?.setAttribute('tabindex', '-1');
@@ -127,7 +128,7 @@
         modalRequest?.abort();
         const key = opener?.dataset.calendarKey;
         const target = key && Array.from(document.querySelectorAll('[data-calendar-key]')).find(el => el.dataset.calendarKey === key);
-        (target || document.querySelector('[data-calendar-key="new"]'))?.focus({preventScroll: true});
+        (target || (opener?.isConnected ? opener : null) || document.querySelector('[data-calendar-key="new"]'))?.focus({preventScroll: true});
         if (refreshPending) { refreshPending = false; safeRefresh(); }
     });
 
@@ -143,7 +144,7 @@
         buttons.forEach(button => button.disabled = true);
         const errorBox = content.querySelector('[data-calendar-errors]');
         if (errorBox) errorBox.hidden = true;
-        let success = false;
+        let success = false, nextModal = null;
         try {
             const response = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}, cache: 'no-store'});
             const result = await response.json().catch(() => ({}));
@@ -155,6 +156,7 @@
             }
             if (!result.message) throw new Error('The server response was unclear. Refresh the calendar before trying again.');
             success = true;
+            nextModal = result.modal_url || null;
             announce(result.message);
             if (refreshRequest) {
                 refreshRequest.abort();
@@ -170,7 +172,8 @@
             buttons.forEach((button, i) => button.disabled = states[i]);
             if (success) {
                 refreshPending = false;
-                dialog.close();
+                if (nextModal) openModal(nextModal);
+                else dialog.close();
             }
         }
     });

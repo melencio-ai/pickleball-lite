@@ -60,9 +60,11 @@
                         <label data-calendar-occurrences>Number of sessions<input type="number" name="occurrences" min="1" max="30" value="{{ old('occurrences',1) }}"></label>
                     </div>
                 @endif
-                <button class="button">{{ match($kind) {'block'=>'Save block','open-play'=>'Publish Open Play',default=>$venue->qr_payments_enabled ? 'Hold for QR payment' : 'Confirm booking'} }}</button>
+                <button class="button">{{ match($kind) {'block'=>'Save block','open-play'=>'Publish Open Play',default=>$venue->qr_payments_enabled ? 'Create payment link' : 'Confirm booking'} }}</button>
             </form>
         @endif
+    @elseif(in_array($kind, ['booking-payment', 'player-payment'], true))
+        @include('staff.calendar.payment-link')
     @elseif($kind === 'booking')
         <h2 id="calendar-modal-title">Booking details</h2>
         <div class="calendar-record-title">
@@ -89,7 +91,9 @@
         @if($entry->payment_reference)<p class="muted">Transaction: {{ $entry->payment_reference }}</p>@endif
         @if($entry->payment_token && !$entry->cancelled_at && !$entry->paid_at)
             <div class="actions calendar-modal-actions">
-                <a class="button secondary" href="{{ \App\Services\VenueContext::url('book.payment',$entry->payment_token) }}" target="_blank" rel="noopener noreferrer"><x-booking-icon name="link" /> Payment link</a>
+                @if(!$entry->paymentExpired())
+                    <a class="button secondary" href="{{ \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => 'booking-payment', 'record' => $entry->id, 'date' => $date]) }}" data-calendar-modal><x-booking-icon name="qr-code" /> Payment link</a>
+                @endif
                 <x-messenger-link :url="$entry->payment_messenger_url" class="button secondary" ><x-booking-icon name="message-circle" /> Open Messenger</x-messenger-link>
             </div>
             @if(!$entry->paymentExpired())
@@ -145,6 +149,9 @@
         <div class="calendar-player-list">
             @forelse($players->take(8) as $player)
                 <div class="calendar-player"><strong>{{ $player->customer_name }}</strong><span class="status-chip {{ $player->paymentStatus()==='confirmed' ? 'paid' : 'unpaid' }}">{{ $player->checked_in_at && !$player->cancelled_at ? 'Checked in' : ucfirst($player->paymentStatus()) }}</span>
+                    @if($player->paymentStatus() === 'pending' && !$session->cancelled_at)
+                        <a class="button secondary calendar-icon-button" href="{{ \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => 'player-payment', 'record' => $player->id]) }}" data-calendar-modal aria-label="Show player payment link" title="Show player payment link"><x-booking-icon name="qr-code"/></a>
+                    @endif
                     @if($player->paid_at && !$player->cancelled_at && !$session->cancelled_at && !$player->checked_in_at && $session->ends_at->gt(now()))
                         <form method="post" action="{{ \App\Services\VenueContext::url('staff.open-play.action',[$session->id,$player->id,'check-in']) }}" data-calendar-form>@csrf @method('PATCH')<button class="small secondary">Check in</button></form>
                     @endif
@@ -162,7 +169,7 @@
                     @csrf
                     <label>Full name<input name="customer_name" maxlength="100" required></label>
                     <label>Mobile number<input name="customer_phone" type="tel" maxlength="32" required></label>
-                    <button class="button">Hold spot for QR payment</button>
+                    <button class="button">Create payment link</button>
                 </form>
             </details>
         @endif

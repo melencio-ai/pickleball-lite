@@ -41,7 +41,7 @@
                 @csrf
                 <label>Full name<input name="customer_name" maxlength="100" required></label>
                 <label>Mobile number<input name="customer_phone" type="tel" maxlength="32" required></label>
-                <button class="button">Hold spot for QR payment</button>
+                <button class="button">Create payment link</button>
             </form>
         </section>
     @endif
@@ -63,6 +63,7 @@
                             <td>{{ $player->checked_in_at ? 'Checked in' : '—' }}</td>
                             <td>
                                 @if($player->paymentStatus() === 'pending' && !$record->cancelled_at)
+                                    <a class="button secondary calendar-icon-button" href="{{ \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => 'player-payment', 'record' => $player->id]) }}" data-calendar-modal aria-label="Show player payment link" title="Show player payment link"><x-booking-icon name="qr-code"/></a>
                                     <details @if($focusPayment && $focusedRegistration?->id === $player->id) open @endif><summary>Verify Messenger payment</summary>
                                         <form class="form-stack" method="post" action="{{ \App\Services\VenueContext::url('staff.open-play.action', [$record->id, $player->id, 'paid']) }}">
                                             @csrf @method('PATCH')
@@ -93,4 +94,20 @@
             </table>
         </div>
     </section>
+    @php
+        $initialPaymentModal = request()->query('focus') === 'share' && $focusedRegistration
+            ? \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => 'player-payment', 'record' => $focusedRegistration->id]) : null;
+    @endphp
+    <p class="calendar-toast" data-calendar-toast role="status" aria-live="polite" hidden></p>
+    <dialog id="calendar-dialog" class="calendar-dialog" aria-labelledby="calendar-modal-title" @if($initialPaymentModal) data-initial-url="{{ $initialPaymentModal }}" @endif>
+        <div class="calendar-dialog-header">
+            <span class="muted">Open Play</span>
+            <button type="button" class="secondary calendar-icon-button" data-calendar-close aria-label="Close dialog"><x-booking-icon name="x"/></button>
+        </div>
+        <div class="calendar-dialog-body" data-calendar-modal-content><h2 id="calendar-modal-title">Payment link</h2></div>
+    </dialog>
+    @if($initialPaymentModal)<noscript><a class="button" href="{{ $initialPaymentModal }}">Show payment link</a></noscript>@endif
+    <script src="{{ asset('vendor/qrcode-generator-1.4.4.js') }}" defer></script>
+    <script src="{{ asset('staff-payment-link.js') }}?v=1" defer></script>
+    <script src="{{ asset('calendar.js') }}?v=staff-payment1" defer></script>
 @endsection
