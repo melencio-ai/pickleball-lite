@@ -10,7 +10,7 @@ if($status==='active' && \App\Services\SubscriptionPlans::timed($subscription) &
 @endphp
 <header class="section-heading page-heading"><div><h1>My subscription</h1><p class="muted">{{ $venue->name }}</p></div><span class="status-chip">{{ ucfirst(str_replace('_',' ',$status)) }}</span></header>
 <div class="settings-grid">
-<section class="panel form-stack">
+<section class="panel form-stack" id="subscription-status">
     @if($status==='trial')
         <h2>{{ $days }} {{ $days===1?'day':'days' }} remaining</h2>
         <p>Trial ends {{ $end->setTimezone($venue->timezone)->format('M j, Y g:i A') }}.</p>
@@ -24,8 +24,16 @@ if($status==='active' && \App\Services\SubscriptionPlans::timed($subscription) &
     @endif
     @if($end)<p class="muted">Original trial start: {{ \Carbon\CarbonImmutable::parse($subscription->trial_started_at)->setTimezone($venue->timezone)->format('M j, Y') }}</p>@endif
 </section>
-<section class="panel form-stack">
+<section class="panel form-stack" id="subscription-plans">
     <h2>Choose your subscription</h2>
+    @if($notificationPayment)
+        <section class="panel form-stack notification-target" id="notification-payment">
+            <h3>Subscription payment details</h3>
+            <p><strong>{{ \App\Services\SubscriptionPlans::LABELS[$notificationPayment->plan] ?? ucfirst($notificationPayment->plan) }}</strong> · ₱{{ number_format($notificationPayment->amount/100,2) }}</p>
+            <p>Reference: {{ $notificationPayment->reference }} · {{ ucfirst(str_replace('_',' ',$notificationPayment->status)) }}</p>
+            @if($notificationPayment->review_note)<p class="muted">{{ $notificationPayment->review_note }}</p>@endif
+        </section>
+    @endif
     <p>Includes booking website, court reservations, Open Play and management tools. Free setup. No automatic charges.</p>
     @if($pending)
         <section class="panel form-stack" id="subscription-payment">

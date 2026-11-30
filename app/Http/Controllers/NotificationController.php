@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\VenueNotifications;
+use App\Services\NotificationTargets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -47,6 +48,20 @@ class NotificationController extends Controller
     {
         return response()->json(['unread'=>VenueNotifications::query($request->user())->whereNull('read_at')->count()])
             ->header('Cache-Control','private, no-store');
+    }
+
+    public function viewRecord(Request $request, int $record)
+    {
+        $query = VenueNotifications::query($request->user())->where('venue_notifications.id', $record);
+        $notification = (clone $query)->first();
+        abort_unless($notification, 404);
+        $target = NotificationTargets::resolve($notification, $request->user());
+        // Only an explicit, CSRF-protected View action acknowledges a notification.
+        // Never mark it read from a background fetch or page prefetch.
+        $query->whereNull('read_at')->update(['read_at'=>now()]);
+        $response = redirect()->to($target['url'], 303)->header('Cache-Control', 'private, no-store');
+        if ($target['notice']) $response->with('notification_notice', $target['notice']);
+        return $response;
     }
 
     public function read(Request $request,int $record)

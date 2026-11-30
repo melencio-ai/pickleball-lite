@@ -93,7 +93,7 @@
                 <x-messenger-link :url="$entry->payment_messenger_url" class="button secondary" ><x-booking-icon name="message-circle" /> Open Messenger</x-messenger-link>
             </div>
             @if(!$entry->paymentExpired())
-                <details class="calendar-verify">
+                <details class="calendar-verify" @if($focusPayment ?? false) open @endif>
                     <summary>Verify Messenger payment</summary>
                     <form class="form-stack" method="post" action="{{ \App\Services\VenueContext::url('staff.paid',$entry->id) }}" data-calendar-form>
                         @csrf @method('PATCH')

@@ -23,6 +23,14 @@ class StaffCalendarController extends Controller
     {
         $venue = $this->venue($request);
         $requested = $request->query('date');
+        $action = $request->query('action');
+        $selectedBooking = null;
+        if ($action === 'booking' && $request->query('fragment') !== 'grid') {
+            $record = $request->query('record');
+            abort_unless(is_string($record) && ctype_digit($record), 404);
+            $selectedBooking = Booking::whereIn('court_id', $venue->courts()->select('id'))->findOrFail($record);
+            $requested = $selectedBooking->starts_at->setTimezone($venue->timezone)->toDateString();
+        }
         $valid = Validator::make(['date' => $requested], ['date' => 'required|date_format:Y-m-d'])->passes();
         $day = $valid ? CarbonImmutable::parse($requested, $venue->timezone) : CarbonImmutable::today($venue->timezone);
         $date = $day->toDateString();
@@ -50,13 +58,18 @@ class StaffCalendarController extends Controller
         if ($request->query('fragment') === 'grid') {
             return response()->view('staff.calendar.grid', $data)->header('Cache-Control', 'private, no-store');
         }
-        $action = $request->query('action');
         $data['initialModal'] = in_array($action, ['new', 'book', 'block', 'open-play'], true)
             ? \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => $action, 'date' => $date,
                 'court' => is_scalar($request->query('court')) ? $request->query('court') : null,
                 'start' => is_scalar($request->query('start')) ? $request->query('start') : null])
             : null;
-        $data['initialTitle'] = $action === 'book' ? 'Add a booking' : null;
+        if ($selectedBooking) {
+            $data['initialModal'] = \App\Services\VenueContext::url('staff.calendar.modal', [
+                'kind'=>'booking', 'record'=>$selectedBooking->id, 'date'=>$date,
+                'focus'=>$request->query('focus') === 'payment' ? 'payment' : null,
+            ]);
+        }
+        $data['initialTitle'] = $action === 'book' ? 'Add a booking' : ($selectedBooking ? 'Booking details' : null);
 
         return response()->view('staff.calendar', $data)->header('Cache-Control', 'private, no-store');
     }
@@ -77,6 +90,8 @@ class StaffCalendarController extends Controller
             $data += compact('courts', 'selectedCourt', 'selectedStart');
         } elseif ($kind === 'booking') {
             $entry = Booking::whereIn('court_id', $venue->courts()->select('id'))->with('court')->findOrFail($record);
+            $data['date'] = $entry->starts_at->setTimezone($venue->timezone)->toDateString();
+            $data['focusPayment'] = $request->query('focus') === 'payment';
             $data += compact('entry');
         } elseif ($kind === 'blocked') {
             $entry = CourtBlock::whereIn('court_id', $venue->courts()->select('id'))->whereNull('open_play_session_id')->findOrFail($record);
