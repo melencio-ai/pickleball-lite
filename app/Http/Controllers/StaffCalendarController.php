@@ -6,6 +6,7 @@ use App\Models\Venue;
 use App\Services\Pricing;
 use App\Services\CalendarGrid;
 use App\Models\Booking;
+use App\Models\OpenPlayRegistration;
 use App\Models\CourtBlock;
 use App\Services\PaymentReferences;
 use App\Services\Schedule;
@@ -65,7 +66,7 @@ class StaffCalendarController extends Controller
             : null;
         if ($selectedBooking) {
             $data['initialModal'] = \App\Services\VenueContext::url('staff.calendar.modal', [
-                'kind'=>'booking', 'record'=>$selectedBooking->id, 'date'=>$date,
+                'kind'=>$request->query('focus') === 'share' ? 'booking-payment' : 'booking', 'record'=>$selectedBooking->id, 'date'=>$date,
                 'focus'=>$request->query('focus') === 'payment' ? 'payment' : null,
             ]);
         }
@@ -88,10 +89,15 @@ class StaffCalendarController extends Controller
             $selectedStart = $request->query('start');
             $selectedStart = is_string($selectedStart) && preg_match(Schedule::START_TIME, $selectedStart) ? $selectedStart : '';
             $data += compact('courts', 'selectedCourt', 'selectedStart');
-        } elseif ($kind === 'booking') {
+        } elseif (in_array($kind, ['booking', 'booking-payment'], true)) {
             $entry = Booking::whereIn('court_id', $venue->courts()->select('id'))->with('court')->findOrFail($record);
             $data['date'] = $entry->starts_at->setTimezone($venue->timezone)->toDateString();
             $data['focusPayment'] = $request->query('focus') === 'payment';
+            $data += compact('entry');
+        } elseif ($kind === 'player-payment') {
+            $entry = OpenPlayRegistration::whereIn('open_play_session_id', $venue->openPlaySessions()->select('id'))
+                ->with('session.courts')->findOrFail($record);
+            $data['date'] = $entry->session->starts_at->setTimezone($venue->timezone)->toDateString();
             $data += compact('entry');
         } elseif ($kind === 'blocked') {
             $entry = CourtBlock::whereIn('court_id', $venue->courts()->select('id'))->whereNull('open_play_session_id')->findOrFail($record);
@@ -121,7 +127,21 @@ class StaffCalendarController extends Controller
         ]);
         $booking = $schedule->reserve($venue, $data, 'staff');
 
-        return $this->calendar($data['date'], $booking->payment_token ? 'Court held pending QR payment.' : 'Booking confirmed.');
+        if ($booking->payment_token) {
+            $message = 'Court held pending QR payment.';
+            $modal = \App\Services\VenueContext::url('staff.calendar.modal', [
+                'kind' => 'booking-payment', 'record' => $booking->id, 'date' => $data['date'],
+            ]);
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message, 'date' => $data['date'], 'modal_url' => $modal]);
+            }
+
+            return \App\Services\VenueContext::redirect('staff.calendar', [
+                'date' => $data['date'], 'action' => 'booking', 'record' => $booking->id, 'focus' => 'share',
+            ])->with('status', $message);
+        }
+
+        return $this->calendar($data['date'], 'Booking confirmed.');
     }
 
     public function block(Request $request, Schedule $schedule)
