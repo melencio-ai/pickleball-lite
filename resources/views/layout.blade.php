@@ -25,7 +25,7 @@
         <link rel="stylesheet" href="{{ asset('landing.css') }}?v=theme1">
     @endif
 <link rel="stylesheet" href="/legal.css?v=1">
-<link rel="stylesheet" href="/workspace.css?v=rewards-topbar1">
+<link rel="stylesheet" href="/workspace.css?v=notification-targets1">
 <script src="/workspace.js?v=8" defer></script>
 <script src="{{ asset('messenger.js') }}?v=1" defer></script>
 <link rel="stylesheet" href="/brand.css?v=roboto1">
@@ -116,6 +116,9 @@
         @endif
         @if($appShell && $workspace && \App\Services\VenueContext::role()==='owner' && !\App\Services\VenueContext::is('settings.subscription') && \App\Services\SubscriptionPlans::eligible($workspace,$subscriptionStatus,auth()->user()))
             <div class="workspace-trial" data-subscription-promo><x-workspace-icon name="gift"/><span><strong>Special offer: 50% off your first year — ₱5,000</strong></span><a href="{{ \App\Services\VenueContext::url('settings.subscription') }}#special-offer">Claim offer</a></div>
+        @endif
+        @if(session('notification_notice'))
+            <p class="notice" role="status">{{ session('notification_notice') }}</p>
         @endif
         @if(session('status'))
             <div class="notice success" role="status" data-toast-success>{{ session('status') }}</div>
