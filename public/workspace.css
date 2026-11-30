@@ -376,3 +376,25 @@ html:has(.rewards-drawer[open]){overflow:hidden}
     .notification-row>[data-notification-action] {margin-left:0;flex:0 0 auto}
     .notification-row>[data-notification-action] button {min-height:44px}
 }
+
+/* Single identity/switch control in the sticky header, independent of sidebar state. */
+.app-workspace .header-inner>[data-workspace-switch-open] {
+    box-sizing:border-box;min-width:0;min-height:38px;padding:2px 4px;gap:8px;
+    border-radius:7px;text-decoration:none;cursor:pointer;
+}
+.app-workspace .header-inner>[data-workspace-switch-open]:hover {background:var(--brand-tint);text-decoration:none}
+.app-workspace .header-inner>[data-workspace-switch-open]:focus-visible {outline:2px solid var(--brand-focus);outline-offset:-2px}
+.workspace-header-identity {display:flex;flex:1 1 auto;flex-direction:column;min-width:0;line-height:1.15;gap:3px}
+.workspace-header-identity .workspace-brand-name {font-size:14px;font-weight:750}
+.workspace-header-identity small {font-size:10px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-workspace .header-inner>.workspace-venue-brand .workspace-switch-chevron {margin-left:auto}
+@media(min-width:851px) {
+    .workspace-navigation-top {display:none}
+    .app-workspace .header-inner>.workspace-venue-brand {flex:0 1 max(160px,calc(var(--sidebar-width) - 23px))}
+}
+@media(max-width:850px) {
+    .app-workspace .header-inner>[data-workspace-switch-open] {flex:1 1 0;min-height:46px;min-width:0;padding:0 2px}
+    .app-workspace .header-inner>.workspace-venue-brand .workspace-switch-chevron {margin-left:0}
+    .workspace-header-identity {flex:0 1 auto}
+    .workspace-navigation-top .workspace-more-heading {padding-bottom:0}
+}
