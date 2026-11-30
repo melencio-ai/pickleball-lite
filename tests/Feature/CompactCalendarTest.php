@@ -87,6 +87,27 @@ class CompactCalendarTest extends TestCase
         $this->get($gridUrl)->assertOk()->assertSee('Closed')->assertSee('Hold expired')->assertDontSee('slot-'.$record->court_id.'-19:00');
     }
 
+    public function test_daily_list_retains_view_and_date_and_reuses_booking_details(): void
+    {
+        $this->signIn();
+        $this->postJson(route('staff.book'), $this->data())->assertOk();
+        $record = Booking::firstOrFail();
+        $this->postJson(route('staff.block'), array_replace($this->data(), ['start' => '17:00', 'end' => '18:00', 'reason' => 'Maintenance']))->assertOk();
+
+        $url = route('staff.calendar', ['date' => self::DATE, 'view' => 'list']);
+        $this->get($url)->assertOk()->assertSee('List view')->assertSee('Calendar view')
+            ->assertSee('calendar-agenda-row')->assertSeeInOrder(['Maintenance', 'Calendar Player'])
+            ->assertSee('agenda-booking-'.$record->id)->assertDontSee('09170000000');
+        $fragment = route('staff.calendar', ['date' => self::DATE, 'view' => 'list', 'fragment' => 'grid']);
+        $this->get($fragment)->assertOk()->assertSee('calendar-agenda-row')->assertDontSee('<html', false);
+        $this->patchJson(route('staff.paid', $record->id))->assertOk();
+        $this->get($fragment)->assertOk()->assertSee('calendar-event--paid');
+        $this->get(route('staff.calendar', ['date' => self::DATE]))->assertOk()->assertSee('calendar-agenda-row');
+        $this->get(route('staff.calendar', ['date' => self::DATE, 'view' => 'calendar']))->assertOk()
+            ->assertSee('compact-calendar-grid')->assertDontSee('calendar-agenda-row');
+        $this->get(route('staff.calendar', ['date' => self::DATE, 'view' => 'unknown']))->assertOk()->assertSee('compact-calendar-grid');
+    }
+
     private function signIn(): void
     {
         $this->actingAs($this->venue->users()->firstOrCreate(['email' => 'calendar@example.test'], [
