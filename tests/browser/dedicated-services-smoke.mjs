@@ -297,6 +297,11 @@ try {
     assert.equal(await publicHeader.getByRole('link',{name:'Open Play',exact:true}).getAttribute('href'),book+'/'+slug+'/open-play');
     await page.setViewportSize({width:320,height:740});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile booking header must not overflow');
+    const publicMenu=publicHeader.locator('#venue-site-navigation');
+    const publicMenuToggle=publicHeader.locator('[data-venue-menu-toggle]');
+    await publicMenuToggle.waitFor();
+    assert.equal(await publicMenu.isVisible(),false);
+    await publicMenuToggle.click();
     await publicHeader.getByRole('link',{name:'Home',exact:true}).click();
     await page.waitForURL(book+'/'+slug);
     await page.locator('.site-navigation').getByRole('link',{name:'Book now',exact:true}).click();
@@ -304,9 +309,14 @@ try {
     await page.getByRole('link',{name:/Book a court/}).click();
     await page.getByRole('heading',{name:'When do you want to play?'}).waitFor();
     assert.equal(await publicHeader.locator('.site-logo img').getAttribute('src'),venueLogo);
+    await publicMenuToggle.click();
     await publicHeader.getByRole('link',{name:'Open Play',exact:true}).click();
     await page.waitForURL(book+'/'+slug+'/open-play');
+    await publicMenuToggle.waitFor();
+    assert.equal(await publicMenu.isVisible(),false);
+    await publicMenuToggle.click();
     assert.equal(await publicHeader.getByRole('link',{name:'Open Play',exact:true}).getAttribute('aria-current'),'page');
+    await page.keyboard.press('Escape');
     assert.equal(await publicHeader.locator('.site-logo img').getAttribute('src'),venueLogo);
     await page.setViewportSize({width:1440,height:900});
     console.log('Public booking header passed: uploaded venue logo, correct venue-scoped navigation, mobile fit, court booking and Open Play.');
