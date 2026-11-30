@@ -59,8 +59,12 @@ class StaffOpenPlayController extends Controller
         $active = $registrations->filter(fn ($player) => ! $player->cancelled_at && ! $player->paymentExpired());
         $paid = $active->filter(fn ($player) => $player->paid_at !== null);
         $collected = $paid->sum('total');
+        $registration = $request->query('registration');
+        $focusedRegistration = is_string($registration) && ctype_digit($registration)
+            ? $registrations->first(fn ($player) => (string)$player->id === $registration) : null;
+        $focusPayment = $request->query('focus') === 'payment';
 
-        return view('staff.open-play.show', compact('venue', 'record', 'registrations', 'active', 'paid', 'collected'));
+        return response()->view('staff.open-play.show', compact('venue', 'record', 'registrations', 'active', 'paid', 'collected', 'focusedRegistration', 'focusPayment'))->header('Cache-Control', 'private, no-store');
     }
 
     public function register(Request $request, OpenPlay $openPlay, int $session)
