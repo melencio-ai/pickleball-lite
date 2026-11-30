@@ -94,6 +94,19 @@ try {
     assert.deepEqual(await navigation.locator('.workspace-nav-caption').allTextContents(),['Operations','Online booking','Membership','Administration']);
     assert.equal(await navigation.locator('[data-nav-item="calendar"]').getAttribute('aria-current'),'page');
     assert.equal(await navigation.locator('[data-nav-item^="platform-"]').count(),0);
+    const settingsGear=navigation.locator('[data-nav-item="venue-settings"] > svg');
+    const checkSettingsGear=async()=>{
+        assert.equal(await settingsGear.isVisible(),true);
+        const bounds=await settingsGear.evaluate(svg=>{
+            const box=svg.querySelector('path').getBBox();
+            const center=svg.querySelector('circle');
+            const stroke=parseFloat(getComputedStyle(svg).strokeWidth);
+            return {x:box.x,y:box.y,w:box.width,h:box.height,cx:Number(center.getAttribute('cx')),cy:Number(center.getAttribute('cy')),stroke};
+        });
+        assert.ok(bounds.x-bounds.stroke/2>=0 && bounds.y-bounds.stroke/2>=0 && bounds.x+bounds.w+bounds.stroke/2<=24 && bounds.y+bounds.h+bounds.stroke/2<=24,'Settings gear stays within its viewBox');
+        assert.ok(Math.abs(bounds.x+bounds.w/2-bounds.cx)<0.01 && Math.abs(bounds.y+bounds.h/2-bounds.cy)<0.01,'Settings gear and center hole are aligned');
+    };
+    await checkSettingsGear();
     const switchTrigger=page.locator('.site-header [data-workspace-switch-open]');
     assert.equal(await page.locator('[data-workspace-switch-open]').count(),1);
     assert.equal(await navigation.locator('.workspace-navigation-top').isVisible(),false);
@@ -109,6 +122,7 @@ try {
     await page.getByRole('button',{name:'Toggle navigation'}).click();
     assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('workspace-collapsed')));
     assert.ok(await navigation.getByRole('link',{name:'Calendar',exact:true}).isVisible());
+    await checkSettingsGear();
     assert.ok(await switchTrigger.locator('.workspace-venue-logo').isVisible(),'Collapsed switcher retains its icon or logo');
     await switchTrigger.click();
     await switchDialog.waitFor();
@@ -138,6 +152,7 @@ try {
     const sheetBounds=await navigation.boundingBox();
     assert.ok(sheetBounds && sheetBounds.width<=320 && sheetBounds.y>=0 && Math.abs(sheetBounds.y+sheetBounds.height-bar.y)<2,'More sheet must fit above the tab bar');
     assert.equal(await more.getAttribute('aria-expanded'),'true');
+    await checkSettingsGear();
     assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('workspace-open')));
     await switchTrigger.click();
     await switchDialog.waitFor();
