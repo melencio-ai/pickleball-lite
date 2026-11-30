@@ -15,19 +15,23 @@
     @endif
     @if($media->has('logo'))<link rel="icon" href="{{ \App\Services\VenueContext::url('book.image',['kind'=>'logo','version'=>$media['logo']->version]) }}">@else<x-platform-favicon/>@endif
     <link rel="stylesheet" href="{{ asset('app.css') }}?v=theme1">
-    <link rel="stylesheet" href="{{ asset('landing.css') }}?v=theme1">
+    <link rel="stylesheet" href="{{ asset('landing.css') }}?v=venue-menu1">
 <link rel="stylesheet" href="/legal.css?v=1">
 <link rel="stylesheet" href="/brand.css?v=roboto1">
 </head>
 <body class="venue-site">
     <a class="site-skip" href="#main-content">Skip to content</a>
-    <header class="venue-site-header">
+    <header class="venue-site-header" data-venue-menu>
         <div class="site-container site-navigation">
             <x-venue-site-brand :venue="$venue" :logo-version="$media->get('logo')?->version"/>
-            <nav aria-label="Venue navigation">
+            <nav id="venue-site-navigation" aria-label="Venue navigation">
                 <a href="#schedule">Schedule</a><a href="#rates">Rates</a><a href="#open-play">Open Play</a><a href="#facilities">Facilities</a>@if(count($galleryPhotos))<a href="#gallery">Gallery</a>@endif<a href="#faq">FAQ</a><a href="#contact">Contact</a>
             </nav>
             <a class="site-button site-primary" href="{{ \App\Services\VenueContext::url('book') }}">Book now <x-booking-icon name="chevron-right" /></a>
+            <button type="button" class="venue-menu-toggle" data-venue-menu-toggle aria-label="Open navigation menu" aria-controls="venue-site-navigation" aria-expanded="false" hidden>
+                <span class="venue-menu-open-icon"><x-workspace-icon name="menu"/></span>
+                <span class="venue-menu-close-icon"><x-booking-icon name="x"/></span>
+            </button>
         </div>
     </header>
     @if(\App\Services\VenueContext::is('settings.website.preview'))<div class="site-container notice">Staff preview. Public booking is available only after the venue is published.</div>@endif
@@ -254,7 +258,7 @@
     </main>
     <footer class="site-footer"><div class="site-container"><span>{{ $venue->name }}</span><span><x-powered-by/> · <a href="{{ \App\Services\VenueContext::onBooking() || \App\Services\VenueContext::onApp() ? route('app.home') : (auth()->check() ? route('staff.calendar') : route('login')) }}">Staff sign in</a></span></div><div class="legal-footer"><x-legal-links :venue="$venue"/></div></footer>
     <div class="site-mobile-cta"><a class="site-button site-primary" href="{{ \App\Services\VenueContext::url('book') }}">Book now <x-booking-icon name="chevron-right" /></a></div>
-    <script src="{{ asset('landing-navigation.js') }}?v=2" defer></script>
+    <script src="{{ asset('landing-navigation.js') }}?v=3" defer></script>
     <script src="{{ asset('messenger.js') }}?v=1" defer></script>
 </body>
 </html>
