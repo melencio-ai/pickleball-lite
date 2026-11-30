@@ -37,7 +37,7 @@
             $freeCells = collect($grid['free'])->keyBy(fn ($slot) => $slot['row'].':'.$slot['column']);
         @endphp
         <div class="compact-calendar-scroll" data-calendar-scroll tabindex="0" aria-label="Court calendar. Scroll to see all courts and times.">
-            <div class="compact-calendar-grid" style="--court-count:{{ $courts->count() }}; --slot-count:{{ max(1, count($grid['slots'])) }}">
+            <div class="compact-calendar-grid" @if(count($grid['slots'])) data-calendar-first-slot="{{ $grid['slots'][0]['timestamp'] }}" @endif style="--court-count:{{ $courts->count() }}; --slot-count:{{ max(1, count($grid['slots'])) }}">
                 <div class="calendar-corner">Time</div>
                 @foreach($courts->values() as $i => $court)
                     <div class="calendar-column-header" style="grid-column:{{ $i + 2 }};grid-row:1">
@@ -78,7 +78,7 @@
                     <div class="calendar-now-line" style="--now-offset:{{ $grid['currentLine'] }}" aria-hidden="true"></div>
                 @endif
                 @if(empty($grid['slots']))
-                    <p class="calendar-closed">Closed · No active reservations for this date.</p>
+                    <p class="calendar-closed">{{ $grid['elapsed'] ? 'No remaining time slots today. Switch to List view to review earlier bookings.' : 'Closed · No active reservations for this date.' }}</p>
                 @endif
             </div>
         </div>

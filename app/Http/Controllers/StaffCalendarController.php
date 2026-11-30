@@ -36,7 +36,6 @@ class StaffCalendarController extends Controller
             return $court;
         })->filter(fn ($court) => $court->active || $court->bookings->isNotEmpty() || $court->blocks->isNotEmpty());
 
-        $grid = $calendar->build($venue, $day, $hours, $courts, $schedule);
         $requestedView = $request->query('view');
         $calendarView = in_array($requestedView, ['calendar', 'list'], true)
             ? $requestedView : $request->session()->get('staff_calendar_view', 'calendar');
@@ -46,6 +45,7 @@ class StaffCalendarController extends Controller
         if ($request->query('fragment') !== 'grid' && in_array($requestedView, ['calendar', 'list'], true)) {
             $request->session()->put('staff_calendar_view', $calendarView);
         }
+        $grid = $calendar->build($venue, $day, $hours, $courts, $schedule, hideElapsed: $calendarView === 'calendar');
         $data = compact('venue', 'day', 'date', 'courts', 'hours', 'grid', 'calendarView');
         if ($request->query('fragment') === 'grid') {
             return response()->view('staff.calendar.grid', $data)->header('Cache-Control', 'private, no-store');

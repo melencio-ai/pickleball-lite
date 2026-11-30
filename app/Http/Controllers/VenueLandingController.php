@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Venue;
+use App\Services\OpenPlay;
 use App\Services\Pricing;
 use App\Services\VenueWebsite;
 use Carbon\CarbonImmutable;
@@ -29,7 +30,7 @@ class VenueLandingController extends Controller
         return $response;
     }
 
-    public function index(Request $request, VenueWebsite $website, Pricing $pricing)
+    public function index(Request $request, VenueWebsite $website, Pricing $pricing, OpenPlay $openPlay)
     {
         // Old shared booking links still reach the survey. Normal campaign
         // parameters do not turn the public home page into a booking form.
@@ -51,13 +52,9 @@ class VenueLandingController extends Controller
         $openingHours = $website->hours($hours);
         $rates = $website->rates($venue, $courts, $hours, $pricing);
         $today = CarbonImmutable::today($venue->timezone);
-        $lastDay = $today->addDays($venue->advance_days);
         $closures = $venue->closures()->where('date', '>=', $today->toDateString())
             ->orderBy('date')->limit(10)->get();
-        $sessions = $venue->openPlaySessions()->whereNull('cancelled_at')
-            ->where('starts_at', '>', now())->where('starts_at', '<', $lastDay->addDay()->utc())
-            ->withCount(['registrations as active_count' => fn ($query) => $query->occupying(), 'courts'])
-            ->orderBy('starts_at')->limit(6)->get();
+        $sessions = $openPlay->publicSessions($venue)->take(6);
         $canJoin = $venue->qr_payments_enabled && $venue->payment_qr_base && $venue->payment_messenger_url;
         $facilities = collect(VenueWebsite::FACILITIES)
             ->only($content['facilities'] ?? [])->values()

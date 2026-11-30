@@ -61,5 +61,5 @@
     @if($autoWalkthrough || $walkthrough)
         <x-venue-walkthrough :video="$walkthrough" :auto="$autoWalkthrough"/>
     @endif
-    <script src="{{ asset('calendar.js') }}?v=1" defer></script>
+    <script src="{{ asset('calendar.js') }}?v=elapsed1" defer></script>
 @endsection

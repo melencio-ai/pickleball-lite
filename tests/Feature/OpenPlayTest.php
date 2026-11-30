@@ -157,6 +157,57 @@ class OpenPlayTest extends TestCase
         $this->patch(route('staff.open-play.cancel', $session->id))->assertNotFound();
     }
 
+    public function test_open_play_registration_opens_exactly_48_hours_before_start(): void
+    {
+        $this->signIn();
+        $session = $this->publish(['name' => 'Future Window Session', 'date' => '2030-01-13', 'capacity' => 1]);
+        $date = $session->starts_at->setTimezone($this->venue->timezone)->toDateString();
+        $opensAt = $session->starts_at->utc()->subHours(48);
+        $this->travelTo($opensAt->subSecond());
+        $link = route('open-play', ['date' => $date, 'session' => $session->id]);
+        $this->get(route('staff.open-play.show', $session->id))->assertOk()
+            ->assertSee('Player registration opens')->assertDontSee('Add walk-in player');
+        $this->get(route('staff.calendar.modal', ['kind' => 'session', 'record' => $session->id, 'date' => $date]), ['X-Calendar-Fragment' => '1'])
+            ->assertOk()->assertSee('Player registration opens')->assertDontSee('Add walk-in player');
+        $this->postJson(route('staff.open-play.register', $session->id), $this->player())
+            ->assertUnprocessable()->assertJsonValidationErrors('session');
+        auth()->logout();
+        $this->get(route('open-play'))->assertOk()->assertViewHas('dates', fn ($dates) => $dates->isEmpty());
+        $this->get($link)->assertOk()->assertDontSee('Future Window Session')->assertDontSee('Who is joining?');
+        $this->get('/')->assertOk()->assertDontSee('Future Window Session');
+        $this->postJson(route('open-play.join', $session->id), $this->player())
+            ->assertUnprocessable()->assertJsonValidationErrors('session');
+        $this->assertDatabaseCount('open_play_registrations', 0);
+
+        $this->travelTo($opensAt);
+        $this->get(route('open-play'))->assertOk()->assertViewHas('dates', fn ($dates) => $dates->has($date));
+        $this->get($link)->assertOk()->assertSee('Future Window Session')->assertSee('Who is joining?');
+        $this->get('/')->assertOk()->assertSee('Future Window Session');
+        $this->post(route('open-play.join', $session->id), $this->player())->assertRedirect();
+        $registration = OpenPlayRegistration::firstOrFail();
+
+        // Full sessions and dates with no remaining choices disappear immediately.
+        $this->get($link)->assertOk()->assertDontSee('Future Window Session')->assertDontSee('Who is joining?');
+        $this->get(route('open-play'))->assertOk()->assertViewHas('dates', fn ($dates) => $dates->isEmpty());
+        $this->get('/')->assertOk()->assertDontSee('Future Window Session');
+        $this->get(route('open-play.payment', $registration->payment_token))->assertOk();
+        $this->travel(21)->minutes();
+        $this->get($link)->assertOk()->assertSee('Future Window Session');
+        $this->venue->update(['qr_payments_enabled' => false]);
+        $this->get($link)->assertOk()->assertDontSee('Future Window Session');
+        $this->get('/')->assertOk()->assertDontSee('Future Window Session');
+        $this->venue->update(['qr_payments_enabled' => true]);
+        $this->travelTo($session->starts_at);
+        $this->get($link)->assertOk()->assertDontSee('Future Window Session');
+        $this->postJson(route('open-play.join', $session->id), $this->player())
+            ->assertUnprocessable()->assertJsonValidationErrors('session');
+
+        // Staff can still register on-site walk-ins during an active session.
+        $this->signIn();
+        $this->postJson(route('staff.open-play.register', $session->id), $this->player())->assertOk();
+        $this->assertDatabaseCount('open_play_registrations', 2);
+    }
+
     private function signIn(): void
     {
         $user = $this->venue->users()->firstOrCreate(['email' => 'open-play@example.test'], [

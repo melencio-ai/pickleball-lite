@@ -110,6 +110,36 @@ class CompactCalendarTest extends TestCase
         $this->get(route('staff.calendar', ['date' => self::DATE, 'view' => 'unknown']))->assertOk()->assertSee('compact-calendar-grid');
     }
 
+    public function test_today_hides_elapsed_grid_rows_but_preserves_active_bookings_and_full_day_list(): void
+    {
+        $this->signIn();
+        $data = $this->data();
+        $court = $data['court_id'];
+        $this->postJson(route('staff.book'), array_replace($data, ['start' => '08:00', 'customer_name' => 'Earlier Player']))->assertOk();
+        $this->postJson(route('staff.book'), array_replace($data, ['start' => '10:00', 'duration' => 120, 'customer_name' => 'Ongoing Player']))->assertOk();
+        $this->postJson(route('staff.book'), array_replace($data, ['start' => '14:00', 'customer_name' => 'Later Player']))->assertOk();
+        $this->travelTo(\Carbon\CarbonImmutable::parse(self::DATE.' 11:15:00', $this->venue->timezone));
+
+        $url = route('staff.calendar', ['date' => self::DATE, 'view' => 'calendar']);
+        $this->get($url)->assertOk()->assertViewHas('grid', function ($grid) {
+            return $grid['slots'][0]['label'] === '11:00 AM'
+                && (float) $grid['currentLine'] === 0.5
+                && collect($grid['events'])->firstWhere('title', 'Ongoing Player')['row'] === 2;
+        })->assertDontSee('Earlier Player')->assertSee('Ongoing Player')->assertSee('Later Player')
+            ->assertDontSee('slot-'.$court.'-11:00')->assertSee('slot-'.$court.'-12:00');
+
+        $this->travel(15)->minutes();
+        $this->get(route('staff.calendar', ['date' => self::DATE, 'view' => 'calendar', 'fragment' => 'grid']))
+            ->assertOk()->assertViewHas('grid', fn ($grid) => $grid['slots'][0]['label'] === '11:30 AM');
+        $this->get(route('staff.calendar', ['date' => self::DATE, 'view' => 'list']))
+            ->assertOk()->assertSeeInOrder(['Earlier Player', 'Ongoing Player', 'Later Player']);
+        $this->travelTo(\Carbon\CarbonImmutable::parse(self::DATE.' 23:59:00', $this->venue->timezone));
+        $this->get($url)->assertOk()->assertSee('No remaining time slots today')->assertDontSee('Later Player');
+        $this->travel(1)->day();
+        $this->get($url)->assertOk()->assertSee('Earlier Player')->assertSee('Later Player')
+            ->assertViewHas('grid', fn ($grid) => $grid['slots'][0]['label'] === '7:00 AM');
+    }
+
     private function signIn(): void
     {
         $this->actingAs($this->venue->users()->firstOrCreate(['email' => 'calendar@example.test'], [

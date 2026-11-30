@@ -30,7 +30,11 @@
             </div>
         @endif
     </section>
-    @if(!$record->cancelled_at && $record->ends_at->gt(now()) && $active->count() < $record->capacity)
+    @if(!$record->cancelled_at && $record->registrationOpensAt()->isFuture())
+        <section class="panel">
+            <p class="muted">Player registration opens {{ $record->registrationOpensAt()->setTimezone($venue->timezone)->format('D, M j, Y · g:i A') }} (48 hours before the session).</p>
+        </section>
+    @elseif(!$record->cancelled_at && $record->ends_at->gt(now()) && $active->count() < $record->capacity)
         <section class="panel open-play-create">
             <h2>Add walk-in player</h2>
             <form method="post" class="form-row" action="{{ \App\Services\VenueContext::url('staff.open-play.register', $record->id) }}">

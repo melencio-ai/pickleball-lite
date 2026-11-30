@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Validator;
 
 class PublicOpenPlayController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, OpenPlay $openPlay)
     {
         $venue = \App\Services\VenueContext::venue();
         $today = CarbonImmutable::today($venue->timezone);
@@ -24,10 +24,7 @@ class PublicOpenPlayController extends Controller
             $date = null;
         }
 
-        $upcoming = $venue->openPlaySessions()->whereNull('cancelled_at')->where('starts_at', '>', now())
-            ->where('starts_at', '<', $lastDay->addDay()->utc())
-            ->withCount(['registrations as active_count' => fn ($query) => $query->occupying(), 'courts'])
-            ->orderBy('starts_at')->get();
+        $upcoming = $openPlay->publicSessions($venue);
         $dates = $upcoming->groupBy(fn ($session) => $session->starts_at->setTimezone($venue->timezone)->toDateString());
         $sessions = $date ? $dates->get($date, collect()) : collect();
         $selected = $request->query('session');
@@ -35,7 +32,8 @@ class PublicOpenPlayController extends Controller
         $step = $session ? 3 : ($date ? 2 : 1);
         $media = $venue->media()->get(['kind', 'version'])->keyBy('kind');
 
-        return view('open-play.index', compact('venue', 'today', 'date', 'dates', 'sessions', 'session', 'step', 'media'));
+        return response()->view('open-play.index', compact('venue', 'today', 'date', 'dates', 'sessions', 'session', 'step', 'media'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, OpenPlay $openPlay, int $session)

@@ -7,6 +7,7 @@ use App\Models\OpenPlayRegistration;
 use App\Models\OpenPlaySession;
 use App\Models\Venue;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,26 @@ use InvalidArgumentException;
 class OpenPlay
 {
     public function __construct(private Schedule $schedule, private EmvPaymentQr $paymentQr) {}
+
+    // Both public surfaces use the same rolling UTC window and live capacity.
+    public function publicSessions(Venue $venue): Collection
+    {
+        if (!$venue->acceptsPublicBookings() || !$venue->qr_payments_enabled
+            || !$venue->payment_qr_base || !$venue->payment_messenger_url) {
+            return collect();
+        }
+
+        $now = CarbonImmutable::now('UTC');
+        $lastDay = $now->setTimezone($venue->timezone)->startOfDay()->addDays($venue->advance_days);
+
+        return $venue->openPlaySessions()->whereNull('cancelled_at')
+            ->where('starts_at', '>', $now)
+            ->where('starts_at', '<=', $now->addHours(OpenPlaySession::REGISTRATION_WINDOW_HOURS))
+            ->where('starts_at', '<', $lastDay->addDay()->utc())
+            ->withCount(['registrations as active_count' => fn ($query) => $query->occupying(), 'courts'])
+            ->orderBy('starts_at')->get()
+            ->filter(fn (OpenPlaySession $session) => $session->spotsLeft() > 0)->values();
+    }
 
     public function create(Venue $venue, array $data): array
     {
@@ -78,9 +99,13 @@ class OpenPlay
             $legal = $source === 'online' ? LegalPolicies::context($venue,lock:true) : null;
             if ($legal) LegalPolicies::validate($data,$legal);
             $session = $venue->openPlaySessions()->lockForUpdate()->findOrFail($sessionId);
+            $now = CarbonImmutable::now('UTC');
             $cutoff = $source === 'staff' ? $session->ends_at : $session->starts_at;
-            if ($session->cancelled_at || $cutoff->lte(now())) {
+            if ($session->cancelled_at || $cutoff->lte($now)) {
                 $this->reject('session', 'This Open Play session is no longer accepting registrations.');
+            }
+            if ($session->registrationOpensAt()->gt($now)) {
+                $this->reject('session', 'Open Play registration opens 48 hours before the session starts.');
             }
             if ($source === 'online' && $session->starts_at->setTimezone($venue->timezone)->toDateString() >
                 CarbonImmutable::today($venue->timezone)->addDays($venue->advance_days)->toDateString()) {

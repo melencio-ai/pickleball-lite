@@ -73,6 +73,8 @@
         const scroll = previous.querySelector('[data-calendar-scroll]');
         const left = scroll?.scrollLeft || 0;
         const top = scroll?.scrollTop || 0;
+        const firstSlot = previous.querySelector('[data-calendar-first-slot]');
+        const rowHeight = firstSlot ? parseFloat(getComputedStyle(firstSlot).getPropertyValue('--slot-height')) : 0;
         const key = document.activeElement?.dataset.calendarKey;
         const historyOpen = previous.querySelector('.calendar-history')?.open;
         previous.setAttribute('aria-busy', 'true');
@@ -85,7 +87,13 @@
             if (request.signal.aborted) return;
             previous.replaceWith(next);
             const nextScroll = next.querySelector('[data-calendar-scroll]');
-            if (nextScroll) { nextScroll.scrollLeft = left; nextScroll.scrollTop = top; }
+            if (nextScroll) {
+                nextScroll.scrollLeft = left;
+                const nextFirst = next.querySelector('[data-calendar-first-slot]');
+                const removedRows = firstSlot && nextFirst
+                    ? Math.max(0, (Number(nextFirst.dataset.calendarFirstSlot) - Number(firstSlot.dataset.calendarFirstSlot)) / 1800) : 0;
+                nextScroll.scrollTop = Math.max(0, top - removedRows * (rowHeight || 0));
+            }
             if (historyOpen && next.querySelector('.calendar-history')) next.querySelector('.calendar-history').open = true;
             if (!dialog.open && key) {
                 const target = Array.from(next.querySelectorAll('[data-calendar-key]')).find(el => el.dataset.calendarKey === key);

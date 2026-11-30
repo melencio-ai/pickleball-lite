@@ -9,9 +9,11 @@ use Illuminate\Support\Collection;
 
 class CalendarGrid
 {
-    public function build(Venue $venue, CarbonImmutable $day, $hours, Collection $courts, Schedule $schedule): array
+    public function build(Venue $venue, CarbonImmutable $day, $hours, Collection $courts, Schedule $schedule, bool $hideElapsed = false): array
     {
+        $now = CarbonImmutable::now('UTC');
         $dayStart = $day->utc();
+        $trimToday = $hideElapsed && $day->toDateString() === $now->setTimezone($venue->timezone)->toDateString();
         $dayEnd = $day->addDay()->utc();
         $open = $hours && !$hours->closed ? $schedule->time($venue, $day->toDateString(), $hours->opens_at) : null;
         $close = $open ? $schedule->time($venue, $day->toDateString(), $hours->closes_at) : null;
@@ -45,18 +47,28 @@ class CalendarGrid
                 $last = $last ? max($last, $e) : $e;
             }
         }
+        $elapsed = false;
+        if ($trimToday && $first && $last && $now->gte($first)) {
+            // Keep the current half-hour row and any ongoing reservation, preserving grid alignment.
+            $elapsedSlots = (int) floor($first->diffInMinutes($now, false) / 30);
+            $first = $first->addMinutes($elapsedSlots * 30);
+            if ($now->gte($last)) {
+                $first = $last;
+                $elapsed = true;
+            }
+        }
         if (!$first || !$last || $last->lte($first)) {
-            return ['slots' => [], 'events' => [], 'free' => [], 'history' => $history, 'currentLine' => null];
+            return ['slots' => [], 'events' => [], 'free' => [], 'history' => $history, 'currentLine' => null, 'elapsed' => $elapsed];
         }
         $slots = [];
         $free = [];
         for ($cursor = $first; $cursor->lt($last); $cursor = $cursor->addMinutes(30)) {
             $row = count($slots) + 2;
             $local = $cursor->setTimezone($venue->timezone);
-            $slots[] = ['row' => $row, 'label' => $local->format('g:i A')];
+            $slots[] = ['row' => $row, 'label' => $local->format('g:i A'), 'timestamp' => $cursor->getTimestamp()];
             foreach ($courts->values() as $column => $court) {
                 if (!$court->active || !$open || $cursor->lt($open) || $cursor->addMinutes(30)->gt($close)
-                    || $cursor->lte(now()) || $local->toDateString() !== $day->toDateString()
+                    || $cursor->lte($now) || $local->toDateString() !== $day->toDateString()
                     || !$cursor->equalTo($schedule->time($venue, $day->toDateString(), $local->format('H:i')))) {
                     continue;
                 }
@@ -70,6 +82,7 @@ class CalendarGrid
         $events = [];
         foreach ($visible as $column => $entries) {
             foreach ($entries as $entry) {
+                if ($trimToday && $entry->ends_at->lte($now)) continue;
                 $row = 2 + max(0, (int) floor($first->diffInMinutes(max($first, $entry->starts_at), false) / 30));
                 $endRow = 2 + (int) ceil($first->diffInMinutes(min($last, $entry->ends_at), false) / 30);
                 if ($endRow <= $row) continue;
@@ -98,9 +111,9 @@ class CalendarGrid
                 $merged[$key] = $event;
             }
         }
-        $currentLine = now()->gte($first) && now()->lt($last)
-            ? $first->diffInMinutes(now(), false) / 30 : null;
+        $currentLine = $now->gte($first) && $now->lt($last)
+            ? $first->diffInMinutes($now, false) / 30 : null;
 
-        return ['slots' => $slots, 'events' => array_values($merged), 'free' => $free, 'history' => $history, 'currentLine' => $currentLine];
+        return ['slots' => $slots, 'events' => array_values($merged), 'free' => $free, 'history' => $history, 'currentLine' => $currentLine, 'elapsed' => false];
     }
 }

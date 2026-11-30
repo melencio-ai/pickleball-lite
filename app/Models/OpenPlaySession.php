@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -9,6 +10,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OpenPlaySession extends Model
 {
+    public const REGISTRATION_WINDOW_HOURS = 48;
+
+    public function registrationOpensAt(): CarbonImmutable
+    {
+        return $this->starts_at->utc()->subHours(self::REGISTRATION_WINDOW_HOURS);
+    }
+
     protected $fillable = ['name', 'starts_at', 'ends_at', 'capacity', 'price', 'skill_level', 'series_id', 'cancelled_at'];
     protected $casts = ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'cancelled_at' => 'immutable_datetime', 'price' => 'integer', 'capacity' => 'integer'];
 
