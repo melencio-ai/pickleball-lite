@@ -199,6 +199,39 @@ try {
     await page.waitForURL(app+'/notifications');
     await page.getByRole('heading',{name:'Notification preferences'}).waitFor();
     console.log('Notification drawer passed: desktop and mobile, both entry points, read actions, badge sync, preserved calendar URL, close and preferences.');
+    // Verify actual record navigation and the atomic read-on-View action.
+    execFileSync('php',['artisan','tinker','--execute='+[
+        '$venue=App\\Models\\Venue::where("slug","pickleball-lite-courts")->firstOrFail();',
+        '$start=now()->addDay()->startOfHour();',
+        '$booking=$venue->courts()->firstOrFail()->bookings()->create(["reference"=>(string)Illuminate\\Support\\Str::ulid(),"starts_at"=>$start,"ends_at"=>$start->copy()->addHour(),"customer_name"=>"Notification Court Player","customer_phone"=>"09171234567","total"=>40000,"source"=>"online","payment_token"=>Illuminate\\Support\\Str::random(48),"payment_qr_payload"=>"TEST","payment_messenger_url"=>"https://m.me/test","payment_expires_at"=>now()->addHour()]);',
+        '$session=$venue->openPlaySessions()->create(["name"=>"Notification Open Play","starts_at"=>$start,"ends_at"=>$start->copy()->addHours(2),"capacity"=>24,"price"=>20000,"skill_level"=>"all"]);',
+        '$player=$session->registrations()->create(["reference"=>(string)Illuminate\\Support\\Str::ulid(),"customer_name"=>"Notification Open Play Player","customer_phone"=>"09171234567","total"=>20000,"source"=>"online","payment_token"=>Illuminate\\Support\\Str::random(48),"payment_qr_payload"=>"TEST","payment_messenger_url"=>"https://m.me/test","payment_expires_at"=>now()->addHour()]);',
+        'App\\Services\\VenueNotifications::emit($venue,"payment","booking-pending-".$booking->id,"Court review target","Review exact court reservation");',
+        'App\\Services\\VenueNotifications::emit($venue,"payment","open-play-pending-".$player->id,"Open Play review target","Review exact player registration","open-play");',
+    ].join(' ')],{stdio:'pipe'});
+    await page.goto(app+'/notifications');
+    await page.getByRole('button',{name:'Review payment: Court review target'}).click();
+    await page.waitForURL(url=>url.pathname.endsWith('/calendar') && url.searchParams.get('action')==='booking');
+    const bookingDialog=page.getByRole('dialog',{name:'Booking details'});
+    await bookingDialog.getByText('Notification Court Player',{exact:true}).waitFor();
+    assert.equal(await bookingDialog.locator('.calendar-verify').evaluate(el=>el.open),true);
+    await page.waitForFunction(()=>[...document.querySelectorAll('[data-unread-count]')].some(el=>el.textContent==='1'&&!el.hidden));
+    await page.keyboard.press('Escape');
+    await bookingDialog.waitFor({state:'hidden'});
+    await page.setViewportSize({width:320,height:740});
+    await mobileAlerts.click();
+    await drawer.getByRole('button',{name:'Review payment: Open Play review target'}).waitFor();
+    assert.equal(await drawer.locator('[data-notification-record]').filter({hasText:'Court review target'}).getByRole('button',{name:'Mark notification as read'}).count(),0);
+    await drawer.getByText('Open Play review target',{exact:true}).click();
+    await page.waitForURL(url=>url.pathname.includes('/open-play/') && url.hash.startsWith('#registration-'));
+    const focusedPlayer=page.locator('tr.notification-target');
+    await focusedPlayer.getByText('Notification Open Play Player',{exact:true}).waitFor();
+    assert.equal(await focusedPlayer.locator('details').first().evaluate(el=>el.open),true);
+    await page.waitForFunction(()=>[...document.querySelectorAll('[data-unread-count]')].every(el=>el.hidden));
+    await page.goto(app+'/notifications');
+    assert.equal(await page.locator('.notification-row.unread').count(),0);
+    console.log('Exact notification targets passed: full-page booking modal, mobile Open Play player, auto-opened payment forms and read-on-View.');
+
     await page.setViewportSize({width:1440,height:900});
     await page.goto(app+'/venues/'+slug+'/calendar');
     const website=page.locator('.site-header').getByRole('link',{name:'Venue website'});
