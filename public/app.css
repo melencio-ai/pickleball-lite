@@ -391,3 +391,30 @@ textarea { width: 100%; padding: .5rem .65rem; border: 1px solid #aeb7b3; border
 .tenant-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
 .tenant-pagination { margin-top:.65rem; }
 @media(max-width:640px){.tenant-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-venue-card{grid-template-columns:10px minmax(0,1fr)}.tenant-venue-card .actions{grid-column:2}.tenant-form-grid{grid-template-columns:1fr}}
+
+
+/* Staff schedule view switch and daily agenda */
+.calendar-view-switch { display:inline-flex; align-items:center; gap:2px; padding:2px; border:1px solid var(--line); border-radius:.65rem; background:var(--brand-tint); }
+.calendar-toolbar .calendar-view-button { min-width:2.25rem; padding:.3rem; border-color:transparent; background:transparent; }
+.calendar-toolbar .calendar-view-button.is-active,.calendar-toolbar .calendar-view-button.is-active:hover { background:var(--brand-primary); color:var(--brand-on-primary); border-color:var(--brand-ink); }
+.calendar-view-button:focus-visible,.calendar-agenda-row:focus-visible { outline:2px solid var(--brand-focus); outline-offset:-2px; }
+.calendar-agenda { background:#fff; border:1px solid var(--line); border-radius:.65rem; overflow:auto; max-height:min(72vh,850px); margin-bottom:.7rem; }
+.calendar-agenda-header { display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.65rem .85rem; position:sticky; top:0; z-index:1; background:var(--brand-tint); border-bottom:1px solid var(--line); }
+.calendar-agenda-header span,.calendar-agenda-detail small { color:var(--muted); font-size:.78rem; }
+.calendar-agenda-row { display:grid; grid-template-columns:minmax(130px,.9fr) minmax(0,1.5fr) minmax(0,1fr) 18px; gap:.65rem; align-items:center; padding:.65rem .85rem; border-bottom:1px solid var(--line); border-left:3px solid var(--event-border); color:var(--brand-ink); text-decoration:none; min-height:56px; font-size:.85rem; }
+.calendar-agenda-row:last-child { border-bottom:0; }
+.calendar-agenda-row:hover { color:var(--brand-ink); background:var(--brand-tint); text-decoration:none; }
+.calendar-agenda-time { font-weight:600; white-space:nowrap; }
+.calendar-agenda-detail { display:grid; gap:.16rem; min-width:0; overflow-wrap:anywhere; }
+.calendar-agenda-status { display:inline-flex; align-items:center; gap:.35rem; justify-self:start; background:var(--event-bg); color:var(--event-text); border-radius:.35rem; padding:.25rem .45rem; font-size:.75rem; font-weight:600; }
+.calendar-agenda-status .calendar-legend-dot { flex:none; }
+.calendar-agenda-empty { padding:1.5rem .85rem; color:var(--muted); text-align:center; font-size:.88rem; }
+@media(max-width:600px) {
+    .calendar-toolbar .calendar-view-button { min-width:44px; min-height:44px; }
+    .calendar-agenda-row { grid-template-columns:minmax(0,1fr) auto 18px; gap:.3rem .55rem; padding:.6rem .65rem; }
+    .calendar-agenda-time { grid-column:1; grid-row:1; font-size:.75rem; white-space:normal; }
+    .calendar-agenda-detail { grid-column:1; grid-row:2; }
+    .calendar-agenda-status { grid-column:2; grid-row:1 / span 2; max-width:115px; }
+    .calendar-agenda-row > .booking-icon { grid-column:3; grid-row:1 / span 2; }
+    .calendar-agenda { max-height:65dvh; }
+}
