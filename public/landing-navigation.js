@@ -4,6 +4,41 @@
     const update = () => {
         document.documentElement.style.setProperty('--venue-header-height', Math.ceil(header.getBoundingClientRect().height) + 'px');
     };
+    const toggle = header.querySelector('[data-venue-menu-toggle]');
+    const menu = header.querySelector('#venue-site-navigation');
+    if (toggle && menu) {
+        const mobile = window.matchMedia('(max-width: 850px)');
+        const setOpen = (open, restoreFocus = false) => {
+            const expanded = mobile.matches && open;
+            menu.hidden = mobile.matches && !expanded;
+            toggle.hidden = !mobile.matches;
+            toggle.setAttribute('aria-expanded', String(expanded));
+            toggle.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
+            update();
+            if (restoreFocus && mobile.matches) toggle.focus({preventScroll:true});
+        };
+        header.classList.add('venue-menu-ready');
+        setOpen(false);
+        toggle.addEventListener('click', () => {
+            const open = toggle.getAttribute('aria-expanded') !== 'true';
+            setOpen(open);
+            if (open) menu.querySelector('a[href]')?.focus({preventScroll:true});
+        });
+        menu.addEventListener('click', event => {
+            if (mobile.matches && event.target.closest('a[href]')) setOpen(false);
+        });
+        document.addEventListener('click', event => {
+            if (mobile.matches && !menu.hidden && !header.contains(event.target)) setOpen(false, menu.contains(document.activeElement));
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && mobile.matches && !menu.hidden) {
+                event.preventDefault();
+                setOpen(false, true);
+            }
+        });
+        mobile.addEventListener('change', () => setOpen(false));
+        window.addEventListener('pageshow', event => { if (event.persisted) setOpen(false); });
+    }
     update();
     if ('ResizeObserver' in window) new ResizeObserver(update).observe(header);
     else window.addEventListener('resize', update, {passive: true});
