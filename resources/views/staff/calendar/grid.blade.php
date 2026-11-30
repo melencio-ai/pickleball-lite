@@ -1,6 +1,37 @@
-<div class="calendar-region" data-calendar-grid data-calendar-url="{{ \App\Services\VenueContext::url('staff.calendar', ['date' => $date, 'fragment' => 'grid']) }}">
+<div class="calendar-region" data-calendar-grid data-calendar-url="{{ \App\Services\VenueContext::url('staff.calendar', ['date' => $date, 'fragment' => 'grid', 'view' => $calendarView]) }}">
     @if($courts->isEmpty())
         <div class="panel empty">There are no active courts. An owner can add one in Settings.</div>
+    @elseif($calendarView === 'list')
+        @php
+            $courtColumns = $courts->values();
+            $agenda = collect($grid['events'])
+                ->sortBy([['startTimestamp', 'asc'], ['column', 'asc']])
+                ->groupBy(fn ($event) => $event['kind'].':'.$event['id']);
+        @endphp
+        <section class="calendar-agenda" aria-label="Daily schedule" data-calendar-scroll>
+            <div class="calendar-agenda-header">
+                <strong>Daily schedule</strong>
+                <span>{{ $agenda->count() }} {{ \Illuminate\Support\Str::plural('entry', $agenda->count()) }}</span>
+            </div>
+            @forelse($agenda as $parts)
+                @php
+                    $event = $parts->first();
+                    $courtNames = $parts->flatMap(fn ($part) => $courtColumns->slice($part['column'] - 2, $part['columns'])->values())
+                        ->unique('id')->pluck('name')->implode(', ');
+                @endphp
+                <a class="calendar-agenda-row calendar-event--{{ $event['status'] }}"
+                   href="{{ \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => $event['kind'], 'record' => $event['id'], 'date' => $date]) }}"
+                   data-calendar-modal data-calendar-key="agenda-{{ $event['kind'] }}-{{ $event['id'] }}"
+                   @if($event['expires']) data-hold-expires="{{ $event['expires'] }}" @endif>
+                    <span class="calendar-agenda-time">{{ $event['time'] }}</span>
+                    <span class="calendar-agenda-detail"><strong>{{ $event['title'] }}</strong><small>{{ $courtNames }}</small></span>
+                    <span class="calendar-agenda-status"><i class="calendar-legend-dot" aria-hidden="true"></i>{{ $event['summary'] }}</span>
+                    <x-booking-icon name="chevron-right"/>
+                </a>
+            @empty
+                <div class="calendar-agenda-empty">{{ $hours && !$hours->closed ? 'No bookings, blocks or Open Play sessions for this date.' : 'Closed · No active reservations for this date.' }}</div>
+            @endforelse
+        </section>
     @else
         <div class="compact-calendar-scroll" data-calendar-scroll tabindex="0" aria-label="Court calendar. Scroll to see all courts and times.">
             <div class="compact-calendar-grid" style="--court-count:{{ $courts->count() }}; --slot-count:{{ max(1, count($grid['slots'])) }}">
