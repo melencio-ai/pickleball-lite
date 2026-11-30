@@ -355,3 +355,24 @@ html:has(.rewards-drawer[open]){overflow:hidden}
     .app-workspace .header-inner>.rewards-widget .rewards-widget-end {display:none}
     .app-workspace .header-inner>.rewards-widget .rewards-flame {width:24px;height:24px}
 }
+
+/* Notification targets: the whole notification body is an explicit View submit. */
+.notification-row>.notification-view-form,.notification-drawer-content .notification-row>.notification-view-form {flex:1 1 0;min-width:0;margin:0}
+.notification-row .notification-view,.notification-drawer-content .notification-row .notification-view {
+    display:flex;align-items:flex-start;gap:10px;width:100%;min-height:44px;
+    padding:6px;border:0;border-radius:7px;background:transparent;color:var(--ink);
+    text-align:left;white-space:normal;font:inherit;cursor:pointer;
+}
+.notification-view .notification-content {display:block;overflow-wrap:anywhere}
+.notification-view .notification-message {display:block;margin:4px 0;font-size:13px;line-height:1.4}
+.notification-view .notification-view-label {display:inline-flex;align-items:center;gap:4px;color:var(--brand-ink);font-size:12px;font-weight:650}
+.notification-view .notification-view-label svg {width:13px;height:13px}
+.notification-row .notification-view:hover {background:var(--brand-soft)}
+.notification-row .notification-view:focus-visible {outline:2px solid var(--brand-focus);outline-offset:-2px}
+.notification-target,[id^="registration-"]:target,[id^="reward-"]:target,[id^="member-"]:target {background:var(--brand-tint);outline:2px solid var(--brand-primary);outline-offset:-2px}
+[id^="registration-"],[id^="reward-"],[id^="member-"],#staff-access,#subscription-status,#subscription-plans,#special-offer,#notification-payment {scroll-margin-top:calc(var(--header-height,57px) + 12px)}
+@media(max-width:850px) {
+    .notification-row {flex-wrap:nowrap}
+    .notification-row>[data-notification-action] {margin-left:0;flex:0 0 auto}
+    .notification-row>[data-notification-action] button {min-height:44px}
+}
