@@ -25,7 +25,7 @@
         <link rel="stylesheet" href="{{ asset('landing.css') }}?v=theme1">
     @endif
 <link rel="stylesheet" href="/legal.css?v=1">
-<link rel="stylesheet" href="/workspace.css?v=8">
+<link rel="stylesheet" href="/workspace.css?v=rewards-topbar1">
 <script src="/workspace.js?v=8" defer></script>
 <script src="{{ asset('messenger.js') }}?v=1" defer></script>
 <link rel="stylesheet" href="/brand.css?v=roboto1">
@@ -55,6 +55,9 @@
                 <a class="brand" href="{{ \App\Services\VenueContext::onApp() ? route('app.home') : \App\Services\VenueContext::url('landing') }}" @if($appShell) data-mobile-workspace-switch @endif><x-platform-logo/> @if($appShell)<span class="mobile-brand-chevron"><x-workspace-icon name="chevron-down"/></span>@endif</a>
             @endif
             @if($appShell)
+            @if($rewardsState && !\App\Services\VenueContext::is('settings.rewards'))
+                <x-rewards-widget :state="$rewardsState"/>
+            @endif
             <div class="workspace-top-actions">
                 <button type="button" class="workspace-toggle" aria-label="Toggle navigation" aria-controls="workspace-navigation" aria-expanded="true" data-workspace-toggle><x-workspace-icon name="menu"/></button>
                 <a class="workspace-bell" href="{{ route('app.notifications.index') }}" aria-label="Notifications" aria-haspopup="dialog" aria-controls="notification-drawer" aria-expanded="false" data-notification-open data-notification-count-url="{{ route('app.notifications.count') }}"><x-workspace-icon name="bell"/><span class="unread-count" data-unread-count hidden>0</span></a>
@@ -113,9 +116,6 @@
         @endif
         @if($appShell && $workspace && \App\Services\VenueContext::role()==='owner' && !\App\Services\VenueContext::is('settings.subscription') && \App\Services\SubscriptionPlans::eligible($workspace,$subscriptionStatus,auth()->user()))
             <div class="workspace-trial" data-subscription-promo><x-workspace-icon name="gift"/><span><strong>Special offer: 50% off your first year — ₱5,000</strong></span><a href="{{ \App\Services\VenueContext::url('settings.subscription') }}#special-offer">Claim offer</a></div>
-        @endif
-        @if($rewardsState && !\App\Services\VenueContext::is('settings.rewards'))
-            <x-rewards-widget :state="$rewardsState"/>
         @endif
         @if(session('status'))
             <div class="notice success" role="status" data-toast-success>{{ session('status') }}</div>

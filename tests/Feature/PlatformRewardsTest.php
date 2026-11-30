@@ -70,6 +70,21 @@ class PlatformRewardsTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_rewards_widget_is_in_workspace_header_not_content(): void
+    {
+        $this->day(0);
+        [$venue,$owner,$staff]=$this->venue();
+        $response=$this->actingAs($owner)->get($this->url($venue,'/calendar'))->assertOk();
+        $html=$response->getContent();
+        $header=substr($html,strpos($html,'<header class="site-header">'),strpos($html,'<main id="main-content"')-strpos($html,'<header class="site-header">'));
+        $this->assertStringContainsString('class="rewards-widget"',$header);
+        $this->assertSame(1,substr_count($html,'class="rewards-widget"'));
+        $response->assertSee('id="rewards-drawer"',false);
+        $this->get($this->url($venue,'/rewards'))->assertOk()->assertDontSee('class="rewards-widget"',false);
+        $this->actingAs($staff)->get($this->url($venue,'/calendar'))->assertOk()->assertDontSee('class="rewards-widget"',false);
+        $this->travelBack();
+    }
+
     public function test_hundred_and_three_hundred_consecutive_days_are_one_time_cumulative_awards(): void
     {
         $this->day(0);

@@ -319,7 +319,6 @@ html:has(.rewards-drawer[open]){overflow:hidden}
     .app-workspace.workspace-keyboard .workspace-mobile-nav{display:none}
     .app-workspace.workspace-keyboard .app-toast-region{bottom:12px}
     .app-workspace .workspace-trial{margin-bottom:8px;padding:7px 10px;gap:6px;font-size:12px}
-    .app-workspace .rewards-widget{margin-bottom:10px}
     .app-workspace input:not([type=checkbox]):not([type=radio]),.app-workspace textarea,.app-workspace select{font-size:16px;min-height:44px}
     .app-workspace .calendar-toolbar .button,.app-workspace .calendar-toolbar button,.app-workspace .calendar-heading .button,.app-workspace .calendar-icon-button{min-height:44px}
     .app-workspace .calendar-icon-button{min-width:44px}
@@ -330,3 +329,29 @@ html:has(.rewards-drawer[open]){overflow:hidden}
     .app-workspace .open-play-admin-list{padding:12px}
 }
 @media(max-width:850px) and (prefers-reduced-motion:reduce){.app-workspace .workspace-navigation{transition:none!important}}
+
+/* Single rewards entry in the sticky workspace header; keep its height stable. */
+.app-workspace .header-inner:has(>.rewards-widget)>.workspace-venue-brand {
+    flex:0 1 max(160px,calc(var(--sidebar-width) - 23px));
+}
+.app-workspace .header-inner>.rewards-widget {
+    flex:1 1 0; min-width:0; min-height:38px; margin:0; gap:9px;
+    padding:3px 10px; border-radius:7px; background:var(--brand-tint);
+}
+.app-workspace .header-inner>.rewards-widget:hover {background:var(--brand-soft);text-decoration:none}
+.app-workspace .header-inner>.rewards-widget:focus-visible {outline:2px solid var(--brand-focus);outline-offset:-2px}
+.app-workspace .header-inner>.rewards-widget .rewards-flame {width:29px;height:29px}
+.app-workspace .header-inner>.rewards-widget .rewards-widget-main {gap:0;line-height:1.15}
+.app-workspace .header-inner>.rewards-widget .rewards-widget-main strong,
+.app-workspace .header-inner>.rewards-widget .rewards-widget-main small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-workspace .header-inner>.rewards-widget .rewards-widget-progress {gap:2px;line-height:1.1;flex-shrink:0}
+.app-workspace .header-inner>.rewards-widget .rewards-widget-end {white-space:nowrap;flex-shrink:0}
+@media(max-width:850px) {
+    .app-workspace .header-inner:has(>.rewards-widget)>.workspace-venue-brand {flex:1 1 0;min-width:0}
+    .app-workspace .header-inner>.rewards-widget {flex:0 0 auto;max-width:55%;min-height:44px;gap:6px;padding:4px 8px}
+    .app-workspace .header-inner>.rewards-widget .rewards-widget-main {flex:0 1 auto;font-size:12px}
+    .app-workspace .header-inner>.rewards-widget .rewards-widget-main small,
+    .app-workspace .header-inner>.rewards-widget .rewards-widget-progress,
+    .app-workspace .header-inner>.rewards-widget .rewards-widget-end {display:none}
+    .app-workspace .header-inner>.rewards-widget .rewards-flame {width:24px;height:24px}
+}
