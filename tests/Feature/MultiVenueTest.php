@@ -96,14 +96,17 @@ class MultiVenueTest extends TestCase
         $this->get($this->workspace($this->b,'/calendar'))->assertForbidden();
         $this->owner->venues()->attach($this->b->id,['role'=>'owner']);
         foreach(['/calendar','/open-play','/settings','/website'] as $path) {
-            $this->get($this->workspace($this->b,$path))->assertOk()
+            $response=$this->get($this->workspace($this->b,$path))->assertOk()
                 ->assertSee('class="brand workspace-venue-brand"',false)
                 ->assertSee('class="workspace-venue-logo"',false)
-                ->assertSee('class="workspace-switch-logo"',false)
+                ->assertSee('data-workspace-switch-open',false)
+                ->assertDontSee('class="workspace-switch-logo"',false)
                 ->assertSee('class="workspace-brand-name">Independent Courts',false)
                 ->assertSee('rel="icon" href="'.$logo.'"',false)
                 ->assertSee('href="'.$this->workspace($this->b,'/calendar').'"',false)
                 ->assertDontSee('class="brand-mark"',false);
+            $this->assertSame(1,substr_count($response->getContent(),'data-workspace-switch-open'));
+            $this->assertSame(1,substr_count($response->getContent(),'src="'.$logo.'"'));
         }
         $this->get($this->workspace($this->a,'/calendar'))->assertOk()
             ->assertSee('data-platform-brand="mark"',false)->assertSee('rel="icon" href="/favicon.svg?v=court1"',false)->assertDontSee($logo)
