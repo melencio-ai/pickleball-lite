@@ -18,18 +18,27 @@
     </header>
     <div class="panel calendar-toolbar">
         <div class="actions">
-            <a class="button secondary calendar-icon-button" href="{{ \App\Services\VenueContext::url('staff.calendar', ['date' => $day->subDay()->toDateString()]) }}" aria-label="Previous day"><x-booking-icon name="chevron-left" /></a>
+            <a class="button secondary calendar-icon-button" href="{{ \App\Services\VenueContext::url('staff.calendar', ['date' => $day->subDay()->toDateString(), 'view' => $calendarView]) }}" aria-label="Previous day"><x-booking-icon name="chevron-left" /></a>
             <form class="actions" method="get" action="{{ \App\Services\VenueContext::url('staff.calendar') }}">
                 <label class="visually-hidden" for="calendar-date">Calendar date</label>
+                <input type="hidden" name="view" value="{{ $calendarView }}">
                 <input id="calendar-date" name="date" type="date" value="{{ $date }}" required>
                 <button class="secondary">Go</button>
             </form>
-            <a class="button secondary calendar-icon-button" href="{{ \App\Services\VenueContext::url('staff.calendar', ['date' => $day->addDay()->toDateString()]) }}" aria-label="Next day"><x-booking-icon name="chevron-right" /></a>
-            <a class="button secondary" href="{{ \App\Services\VenueContext::url('staff.calendar') }}">Today</a>
+            <a class="button secondary calendar-icon-button" href="{{ \App\Services\VenueContext::url('staff.calendar', ['date' => $day->addDay()->toDateString(), 'view' => $calendarView]) }}" aria-label="Next day"><x-booking-icon name="chevron-right" /></a>
+            <a class="button secondary" href="{{ \App\Services\VenueContext::url('staff.calendar', ['view' => $calendarView]) }}">Today</a>
         </div>
         <div class="calendar-date">
             <strong>{{ $day->format('l, M j, Y') }}</strong>
             <span>{{ $hours && !$hours->closed ? $hours->opens_at.'–'.$hours->closes_at : 'Closed' }}</span>
+            <div class="calendar-view-switch" role="group" aria-label="Schedule view">
+                @foreach(['calendar' => 'calendar-days', 'list' => 'list'] as $mode => $icon)
+                    <a class="button secondary calendar-icon-button calendar-view-button{{ $calendarView === $mode ? ' is-active' : '' }}"
+                       href="{{ \App\Services\VenueContext::url('staff.calendar', ['date' => $date, 'view' => $mode]) }}"
+                       aria-label="{{ ucfirst($mode) }} view" title="{{ ucfirst($mode) }} view"
+                       @if($calendarView === $mode) aria-current="true" @endif><x-booking-icon :name="$icon"/></a>
+                @endforeach
+            </div>
             <button type="button" class="secondary calendar-icon-button" data-calendar-refresh aria-label="Refresh calendar"><x-booking-icon name="refresh-cw" /></button>
         </div>
     </div>
