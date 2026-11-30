@@ -58,3 +58,19 @@
     });
     dialog.addEventListener('close', () => opener?.focus({preventScroll:true}));
 })();
+
+(() => {
+    const scenes = document.querySelectorAll('[data-feature-scene]');
+    if (!scenes.length || !('IntersectionObserver' in window) ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add('feature-scene-playing');
+            observer.unobserve(entry.target);
+        }
+    }, {threshold: 0.35});
+
+    scenes.forEach(scene => observer.observe(scene));
+})();

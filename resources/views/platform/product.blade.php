@@ -8,6 +8,7 @@
     <x-platform-favicon/>
     <link rel="stylesheet" href="{{ asset('app.css') }}?v=tenant1">
     <link rel="stylesheet" href="{{ asset('landing.css') }}?v=footer2">
+    <link rel="stylesheet" href="{{ asset('product-features.css') }}?v=1">
 <link rel="stylesheet" href="/legal.css?v=1">
 <link rel="stylesheet" href="/workspace.css?v=1">
 <script src="/workspace.js?v=1" defer></script>
@@ -35,21 +36,7 @@
                 <img src="{{ asset('brand/pickle-lite-product-hero.svg') }}?v=1" width="1040" height="880" alt="Illustrative Pickle Lite product preview showing a staff court calendar and the mobile court booking flow." fetchpriority="high" decoding="async">
             </div>
         </section>
-        <section class="site-container site-section" id="features">
-            <div class="site-section-heading"><p class="site-eyebrow">Everything you need to get started</p><h2>Make it easy to book your courts</h2><p>Give your staff fewer messages to answer and your players a faster way to find a game.</p></div>
-            <div class="site-option-grid">
-                @foreach([
-                    ['layout-grid','Online court booking','Players choose a date, time, duration and available court.'],
-                    ['users','Open Play','Set up sessions and player limits. Let players reserve a spot.'],
-                    ['qr-code','QR payments','Generate the right payment amount and verify receipts in Messenger.'],
-                    ['calendar-days','Staff calendar','See court bookings, payment holds and Open Play in one view.'],
-                    ['map-pin','Your own venue website','Show your logo, hours, court rates, facilities and photos.'],
-                    ['message-circle','Your own booking link','Share a link on your Facebook page or in Messenger.'],
-                ] as [$icon,$heading,$description])
-                    <article class="site-option"><span class="site-icon"><x-booking-icon :name="$icon" /></span><h3>{{ $heading }}</h3><p>{{ $description }}</p></article>
-                @endforeach
-            </div>
-        </section>
+        @include('platform.product-features')
         <section class="site-band" id="pricing" aria-labelledby="pricing-heading">
             <div class="site-container site-section site-pricing">
                 <?php
@@ -153,7 +140,7 @@
         </div>
     </footer>
     <div class="site-mobile-cta"><a class="site-button site-primary" href="{{ $signupUrl }}">{{ $selfSignup?'Start free trial':'Get started' }}</a></div>
-    <script src="{{ asset('landing-navigation.js') }}?v=2" defer></script>
+    <script src="{{ asset('landing-navigation.js') }}?v=3" defer></script>
 <div class="app-toast-region" data-toast-region aria-live="polite" aria-atomic="false"></div>
 </body>
 </html>
