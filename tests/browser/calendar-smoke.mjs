@@ -17,8 +17,31 @@ try {
     const dialog = page.locator('#calendar-dialog');
     const grid = page.locator('[data-calendar-grid]');
     const slot = page.locator('[data-calendar-key="slot-1-10:00"]');
-    await slot.click();
+    await slot.waitFor();
+    assert.equal(await slot.evaluate(el => el.classList.contains('calendar-cell')), true, 'The whole cell is the link');
+    await slot.scrollIntoViewIfNeeded();
+    await page.mouse.move(10, 10);
+    const baseColor = await slot.evaluate(el => getComputedStyle(el).backgroundColor);
+    await slot.hover({position:{x:8,y:6}});
+    const hoverColor = await slot.evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.notEqual(hoverColor, baseColor, 'Available cell must change color on hover');
+    assert.equal(await slot.evaluate(el => getComputedStyle(el).cursor), 'pointer');
+    await slot.click({position:{x:8,y:6}});
     await dialog.getByRole('heading', {name:'What would you like to add?'}).waitFor();
+    assert.match(await dialog.locator('.calendar-slot-selection').innerText(), /10:00 AM/);
+    for (const [choice, heading] of [['Open Play','Create Open Play'], ['Block time','Block court time']]) {
+        await dialog.getByRole('link', {name:new RegExp(choice)}).click();
+        await dialog.getByRole('heading', {name:heading}).waitFor();
+        assert.equal(await dialog.locator('input[name="start"]').inputValue(), '10:00');
+        assert.equal(await dialog.locator('input[name="date"]').inputValue(), tomorrow);
+        if (choice === 'Open Play') {
+            assert.equal(await dialog.locator('input[name="court_ids[]"][value="1"]').isChecked(), true);
+        } else {
+            assert.equal(await dialog.locator('select[name="court_id"]').inputValue(), '1');
+        }
+        await dialog.getByRole('link', {name:'Back',exact:true}).click();
+        await dialog.getByRole('heading', {name:'What would you like to add?'}).waitFor();
+    }
     await dialog.getByRole('link', {name:/Court booking/}).click();
     await dialog.getByRole('heading', {name:'Add a booking'}).waitFor();
     assert.equal(await dialog.locator('input[name="start"]').inputValue(), '10:00');
@@ -60,6 +83,11 @@ try {
     await page.waitForURL(url => url.searchParams.get('view') === 'calendar');
     assert.equal(new URL(page.url()).searchParams.get('date'), tomorrow);
     await slot.waitFor();
+    await slot.click({position:{x:8,y:6}});
+    await dialog.getByRole('heading', {name:'What would you like to add?'}).waitFor();
+    assert.match(await dialog.locator('.calendar-slot-selection').innerText(), /10:00 AM/);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#calendar-dialog').open);
     await page.getByRole('link', {name:'New',exact:true}).click();
     await dialog.getByRole('heading', {name:'What would you like to add?'}).waitFor();
     await page.keyboard.press('Escape');
