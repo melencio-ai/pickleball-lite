@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class SubscriptionController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $venue=VenueContext::venue();
         $subscription=TrialAccess::subscription($venue);
@@ -22,7 +22,10 @@ class SubscriptionController extends Controller
         $qr=$pending && $pending->status==='awaiting_payment' ? \Illuminate\Support\Facades\Crypt::decryptString($pending->qr_ciphertext) : null;
         $payments=$subscription ? DB::table('subscription_payments')->where('venue_subscription_id',$subscription->id)->orderByDesc('received_on')->orderByDesc('id')->paginate(15) : collect();
         $lastRequest=$subscription ? DB::table('subscription_payment_requests')->where('venue_subscription_id',$subscription->id)->latest('id')->first() : null;
-        return response()->view('platform.subscription',compact('venue','subscription','canExtend','promo','qrEnabled','pending','qr','payments','lastRequest'))->header('Cache-Control','private, no-store');
+        $requestId = $request->query('payment_request');
+        $notificationPayment = $subscription && is_string($requestId) && ctype_digit($requestId)
+            ? DB::table('subscription_payment_requests')->where('venue_subscription_id',$subscription->id)->where('id',$requestId)->first() : null;
+        return response()->view('platform.subscription',compact('venue','subscription','canExtend','promo','qrEnabled','pending','qr','payments','lastRequest','notificationPayment'))->header('Cache-Control','private, no-store');
     }
 
     public function extend(Request $request)
