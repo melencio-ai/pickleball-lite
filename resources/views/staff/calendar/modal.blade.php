@@ -2,7 +2,7 @@
     <div data-calendar-errors class="notice error" role="alert" hidden></div>
     @if($kind === 'new')
         <h2 id="calendar-modal-title">What would you like to add?</h2>
-        <p class="muted">{{ \Carbon\CarbonImmutable::parse($date)->format('D, M j, Y') }} @if($selectedCourt) · {{ $selectedCourt->name }} @endif @if($selectedStart) · {{ \Carbon\CarbonImmutable::parse($selectedStart)->format('g:i A') }} @endif</p>
+        <p class="{{ $selectedCourt && $selectedStart ? 'survey-summary calendar-slot-selection' : 'muted' }}">{{ \Carbon\CarbonImmutable::parse($date)->format('D, M j, Y') }} @if($selectedCourt) · {{ $selectedCourt->name }} @endif @if($selectedStart) · {{ \Carbon\CarbonImmutable::parse($selectedStart)->format('g:i A') }} @endif</p>
         <div class="survey-choices calendar-create-choices">
             @foreach(['book' => ['calendar-days','Court booking','Reserve a court for a customer.'], 'open-play' => ['users','Open Play','Create a session for multiple players.'], 'block' => ['lock','Block time','Make a court unavailable.']] as $type => $choice)
                 <a class="survey-choice" href="{{ \App\Services\VenueContext::url('staff.calendar.modal', ['kind' => $type, 'date' => $date, 'court' => $selectedCourt?->id, 'start' => $selectedStart ?: null]) }}" data-calendar-modal>
