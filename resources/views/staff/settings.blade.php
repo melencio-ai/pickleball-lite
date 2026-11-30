@@ -73,7 +73,7 @@
                 </form>
             </details>
         </section>
-        <section class="panel">
+        <section class="panel" id="staff-access">
             <h2>Staff access</h2>
             @if(session('invite_url'))
                 <div class="notice form-stack"><p>Share this invitation privately. It expires in 72 hours.</p><label>Invitation link<input value="{{ session('invite_url') }}" readonly onclick="this.select()"></label></div>
@@ -85,7 +85,7 @@
                 <button>Generate invitation</button>
             </form>
             @forelse($staff as $member)
-                <div class="section-heading settings-row">
+                <div class="section-heading settings-row" id="member-{{ $member->id }}">
                     <div><strong>{{ $member->name }}</strong><br><span class="muted">{{ $member->email }} · {{ ucfirst($member->pivot->role) }}</span></div>
                     <form method="post" action="{{ \App\Services\VenueContext::url('settings.staff.remove', $member->id) }}" onsubmit="return confirm('Remove this staff member’s access?')">
                         @csrf
