@@ -37,8 +37,16 @@ try {
     await page.waitForFunction(() => !document.querySelector('#calendar-dialog').open);
     await grid.locator('.calendar-event--paid', {hasText:'Browser Test Player'}).waitFor();
 
+    await page.getByRole('link', {name:'List view', exact:true}).click();
+    await page.waitForURL(url => url.searchParams.get('view') === 'list');
+    assert.equal(new URL(page.url()).searchParams.get('date'), tomorrow);
+    await grid.locator('.calendar-agenda-row.calendar-event--paid', {hasText:'Browser Test Player'}).waitFor();
+    assert.equal(await page.getByRole('link', {name:'List view', exact:true}).getAttribute('aria-current'), 'true');
+    await page.getByRole('button', {name:'Refresh calendar'}).click();
+    await grid.locator('.calendar-agenda-row.calendar-event--paid', {hasText:'Browser Test Player'}).waitFor();
     await page.setViewportSize({width: 390, height: 844});
-    await grid.locator('.calendar-event--paid', {hasText:'Browser Test Player'}).click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'List view must fit on mobile');
+    await grid.locator('.calendar-agenda-row.calendar-event--paid', {hasText:'Browser Test Player'}).click();
     await dialog.getByRole('heading', {name:'Booking details'}).waitFor();
     const bounds = await dialog.boundingBox();
     assert.ok(bounds && bounds.width <= 390 && bounds.y > 0, 'Mobile dialog must fit within the viewport');
@@ -46,6 +54,11 @@ try {
     await dialog.getByText('Cancel booking', {exact:true}).click();
     await dialog.getByRole('button', {name:'Confirm cancellation'}).click();
     await page.waitForFunction(() => !document.querySelector('#calendar-dialog').open);
+    await grid.getByText('Cancelled and expired bookings').waitFor();
+    assert.equal(await grid.locator('.calendar-agenda-row', {hasText:'Browser Test Player'}).count(), 0);
+    await page.getByRole('link', {name:'Calendar view', exact:true}).click();
+    await page.waitForURL(url => url.searchParams.get('view') === 'calendar');
+    assert.equal(new URL(page.url()).searchParams.get('date'), tomorrow);
     await slot.waitFor();
     await page.getByRole('link', {name:'New',exact:true}).click();
     await dialog.getByRole('heading', {name:'What would you like to add?'}).waitFor();
@@ -61,7 +74,7 @@ try {
     await confirmation.getByRole('button',{name:'Sign out',exact:true}).click();
     await page.waitForURL('**/staff/login');
     assert.deepEqual(errors, []);
-    console.log('Calendar browser smoke passed: desktop create/mark paid, mobile cancel, date preserved, dialog and slot refresh.');
+    console.log('Calendar browser smoke passed: desktop create/mark paid, list toggle and refresh, mobile list cancellation, date preserved, dialog and slot refresh.');
 } finally {
     await browser.close();
 }
