@@ -31,9 +31,11 @@ class CompactCalendarTest extends TestCase
         $data = $this->data();
         $court = $data['court_id'];
         $this->get(route('staff.calendar', ['date' => self::DATE]))->assertOk()
-            ->assertSee('calendar-dialog')->assertSee('slot-'.$court.'-19:00')->assertSee('7:00 AM');
+            ->assertSee('calendar-dialog')->assertSee('calendar-cell calendar-free-slot')
+            ->assertSee('slot-'.$court.'-19:00')->assertSee('7:00 AM');
         $this->get(route('staff.calendar.modal', ['kind' => 'new', 'date' => self::DATE, 'court' => $court, 'start' => '19:00']), self::HEADERS)
-            ->assertOk()->assertSee('What would you like to add?')->assertSee('Court booking')->assertSee('Open Play')->assertSee('Block time');
+            ->assertOk()->assertSee('What would you like to add?')->assertSee('calendar-slot-selection')
+            ->assertSee('7:00 PM')->assertSee('Court booking')->assertSee('Open Play')->assertSee('Block time');
         $this->get(route('staff.calendar.modal', ['kind' => 'book', 'date' => self::DATE, 'court' => $court, 'start' => '19:00']), self::HEADERS)
             ->assertOk()->assertSee('Add a booking')->assertSee('value="19:00"', false)->assertSee('5 hours');
         $this->postJson(route('staff.book'), $data)->assertOk()->assertJson(['message' => 'Booking confirmed.', 'date' => self::DATE]);
