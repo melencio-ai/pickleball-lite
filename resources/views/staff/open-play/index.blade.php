@@ -20,6 +20,9 @@
                     <a class="session-name" href="{{ \App\Services\VenueContext::url('staff.open-play.show', $session->id) }}">{{ $session->name }}</a>
                     <p class="muted">{{ $session->starts_at->setTimezone($venue->timezone)->format('D, M j · g:i A') }} – {{ $session->ends_at->setTimezone($venue->timezone)->format('g:i A') }}</p>
                     <p class="muted">{{ $session->courts->pluck('name')->join(', ') }} · {{ $session->levelLabel() }}</p>
+                    @if(!$session->cancelled_at && $session->registrationOpensAt()->isFuture())
+                        <p class="muted">Registration opens {{ $session->registrationOpensAt()->setTimezone($venue->timezone)->format('D, M j · g:i A') }}</p>
+                    @endif
                 </div>
                 <div><strong>{{ $session->paid_count }}/{{ $session->capacity }}</strong> paid<br><small class="muted">{{ $session->spotsLeft() }} spots left</small></div>
                 <div><strong>₱{{ number_format($session->price / 100, 2) }}</strong><br><small class="muted">per player</small></div>
@@ -36,7 +39,7 @@
     </section>
     <section class="panel open-play-create" id="create-session">
         <h2>Create Open Play</h2>
-        <p class="muted">Publish one session or a series. Assigned courts are reserved for the entire session.</p>
+        <p class="muted">Publish one session or a series. Assigned courts are reserved for the entire session. Player registration opens 48 hours before each session starts.</p>
         <form class="form-stack" method="post" action="{{ \App\Services\VenueContext::url('staff.open-play.store') }}">
             @csrf
             <label>Session name<input name="name" value="{{ old('name', 'Open Play') }}" maxlength="100" required></label>
