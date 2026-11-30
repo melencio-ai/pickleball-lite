@@ -150,6 +150,7 @@ Route::domain(config('pickle.app_host'))->name('app.')->group(function () use ($
         Route::get('/notifications/drawer',[NotificationController::class,'drawer'])->middleware('throttle:60,1,notifications-drawer:')->name('notifications.drawer');
         Route::get('/notifications/count',[NotificationController::class,'count'])->middleware('throttle:60,1,notifications-count:')->name('notifications.count');
         Route::post('/notifications/read-all',[NotificationController::class,'readAll'])->name('notifications.read-all');
+        Route::post('/notifications/{record}/view',[NotificationController::class,'viewRecord'])->whereNumber('record')->name('notifications.view');
         Route::post('/notifications/{record}/read',[NotificationController::class,'read'])->whereNumber('record')->name('notifications.read');
         Route::patch('/notifications/preferences',[NotificationController::class,'preferences'])->name('notifications.preferences');
         Route::prefix('venues/{venueSlug}')->where(['venueSlug'=>'[a-z0-9]+(?:-[a-z0-9]+)*'])
