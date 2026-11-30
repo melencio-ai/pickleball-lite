@@ -25,7 +25,7 @@
 @case('calendar')<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2"/>@break
 @case('users')<circle cx="9" cy="7" r="3"/><path d="M2 20v-3a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 4v3"/>@break
 @case('card')<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/>@break
-@case('settings')<circle cx="12" cy="12" r="4"/><path d="m12 2 2 3 3 1 3-1 2 4-2 2v2l2 2-2 4-3-1-3 1-2 3-2-3-3-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 3-1z"/>@break
+@case('settings')<path d="M9.84 4.92L10.3 2.35H13.7L14.16 4.92L17.05 6.59L19.51 5.7L21.21 8.65L19.21 10.34V13.66L21.21 15.35L19.51 18.3L17.05 17.41L14.16 19.08L13.7 21.65H10.3L9.84 19.08L6.95 17.41L4.49 18.3L2.79 15.35L4.79 13.66V10.34L2.79 8.65L4.49 5.7L6.95 6.59Z"/><circle cx="12" cy="12" r="3.3"/>@break
 @case('logout')<path d="M10 3H4v18h6M9 12h12m-4-4 4 4-4 4"/>@break
 @case('clock')<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>@break
 @endswitch
