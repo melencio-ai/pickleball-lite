@@ -22,7 +22,8 @@
         <x-platform-favicon/>
     @endif
     @if($publicVenue)
-        <link rel="stylesheet" href="{{ asset('landing.css') }}?v=theme1">
+        <link rel="stylesheet" href="{{ asset('landing.css') }}?v=venue-menu1">
+        <script src="{{ asset('landing-navigation.js') }}?v=3" defer></script>
     @endif
 <link rel="stylesheet" href="/legal.css?v=1">
 <link rel="stylesheet" href="/workspace.css?v=single-switcher1">
