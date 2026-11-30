@@ -3,8 +3,15 @@ import assert from 'node:assert/strict';
 const browser = await chromium.launch({headless:true});
 const page = await browser.newPage({viewport:{width:1440,height:900}});
 const base = 'http://127.0.0.1:8000';
+const menu = page.locator('#venue-site-navigation');
+const menuToggle = page.locator('[data-venue-menu-toggle]');
 async function checkSection(label, id) {
-    await page.locator('.site-navigation nav').getByRole('link',{name:label,exact:true}).click();
+    if (await menuToggle.isVisible() && !(await menu.isVisible())) await menuToggle.click();
+    await menu.getByRole('link',{name:label,exact:true}).click();
+    if (await menuToggle.isVisible()) {
+        assert.equal(await menuToggle.getAttribute('aria-expanded'),'false');
+        assert.equal(await menu.isVisible(),false);
+    }
     await page.waitForFunction((id) => {
         const header = document.querySelector('.venue-site-header').getBoundingClientRect();
         const section = document.getElementById(id).getBoundingClientRect();
@@ -17,6 +24,8 @@ try {
     await page.goto(base + '/');
     await page.getByRole('heading',{name:'Your next game starts here.'}).waitFor();
     await page.getByRole('heading',{name:'Opening hours'}).waitFor();
+    assert.equal(await menuToggle.isVisible(),false);
+    assert.equal(await menu.isVisible(),true);
     await checkSection('Schedule','schedule');
     await checkSection('Rates','rates');
     await checkSection('Facilities','facilities');
@@ -50,6 +59,30 @@ try {
     const cta = page.locator('.site-mobile-cta');
     await cta.waitFor({state:'visible'});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth + 1),'Landing must fit mobile viewport');
+    await menuToggle.waitFor();
+    assert.equal(await menu.isVisible(),false);
+    assert.equal(await page.locator('.site-navigation > .site-button').isVisible(),true);
+    const headerHeight=await page.locator('.venue-site-header').evaluate(el=>el.offsetHeight);
+    await menuToggle.click();
+    await menu.waitFor();
+    assert.equal(await menuToggle.getAttribute('aria-expanded'),'true');
+    assert.ok(await menu.getByRole('link',{name:'Contact',exact:true}).isVisible());
+    assert.equal(await page.locator('.venue-site-header').evaluate(el=>el.offsetHeight),headerHeight,'Dropdown does not push header/content');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({state:'hidden'});
+    assert.equal(await menuToggle.evaluate(el=>document.activeElement===el),true);
+    await menuToggle.click();
+    await page.mouse.click(5,740);
+    await menu.waitFor({state:'hidden'});
+    await menuToggle.click();
+    await page.setViewportSize({width:1440,height:900});
+    await menuToggle.waitFor({state:'hidden'});
+    await menu.waitFor();
+    await page.setViewportSize({width:320,height:740});
+    await menuToggle.waitFor();
+    await menu.waitFor({state:'hidden'});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'320px layout has no horizontal overflow');
+    await page.setViewportSize({width:390,height:844});
     await checkSection('Open Play','open-play');
     await checkSection('Facilities','facilities');
     await checkSection('Gallery','gallery');
