@@ -78,7 +78,7 @@ class CalendarGrid
                 $id = $session ? $session->id : $entry->id;
                 $status = $kind === 'booking' ? ($entry->paid_at ? 'paid' : ($entry->payment_token ? 'pending' : 'unpaid')) : ($session ? 'open-play' : 'blocked');
                 $events[] = ['row' => $row, 'rows' => $endRow - $row, 'column' => $column + 2, 'columns' => 1,
-                    'kind' => $kind, 'id' => $id, 'status' => $status,
+                    'kind' => $kind, 'id' => $id, 'status' => $status, 'startTimestamp' => $entry->starts_at->getTimestamp(),
                     'title' => $entry instanceof Booking ? $entry->customer_name : ($session ? $session->name : $entry->reason),
                     'time' => $entry->starts_at->setTimezone($venue->timezone)->format('g:i A').' – '.$entry->ends_at->setTimezone($venue->timezone)->format('g:i A'),
                     'summary' => $session ? $session->paid_count.'/'.$session->capacity.' paid · '.$session->spotsLeft().' left' : ($status === 'pending' ? 'Pending QR' : ucfirst($status)),
