@@ -52,7 +52,7 @@
                 <thead><tr><th>Player</th><th>Payment</th><th>Arrival</th><th>Actions</th></tr></thead>
                 <tbody>
                     @forelse($registrations as $player)
-                        <tr>
+                        <tr id="registration-{{ $player->id }}" @if($focusedRegistration?->id === $player->id) class="notification-target" @endif>
                             <td><strong>{{ $player->customer_name }}</strong><br><small>{{ $player->customer_phone }}</small><br><small class="muted">{{ $player->reference }} · {{ $player->source }}</small></td>
                             <td>
                                 <span class="status-chip {{ $player->paymentStatus() === 'confirmed' ? 'paid' : 'unpaid' }}">{{ ucfirst($player->paymentStatus()) }}</span>
@@ -63,7 +63,7 @@
                             <td>{{ $player->checked_in_at ? 'Checked in' : '—' }}</td>
                             <td>
                                 @if($player->paymentStatus() === 'pending' && !$record->cancelled_at)
-                                    <details><summary>Verify Messenger payment</summary>
+                                    <details @if($focusPayment && $focusedRegistration?->id === $player->id) open @endif><summary>Verify Messenger payment</summary>
                                         <form class="form-stack" method="post" action="{{ \App\Services\VenueContext::url('staff.open-play.action', [$record->id, $player->id, 'paid']) }}">
                                             @csrf @method('PATCH')
                                             <a href="{{ \App\Services\VenueContext::url('open-play.payment', $player->payment_token) }}" target="_blank" rel="noopener">Open payment link</a>
