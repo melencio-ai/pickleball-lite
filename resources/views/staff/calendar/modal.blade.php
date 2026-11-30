@@ -154,7 +154,9 @@
             @if($players->count()>8)<p class="muted">Showing 8 of {{ $players->count() }} registrations.</p>@endif
         </div>
         <a class="button" href="{{ \App\Services\VenueContext::url('staff.open-play.show',$session->id) }}">Manage session</a>
-        @if(!$session->cancelled_at && $session->ends_at->gt(now()) && $active->count()<$session->capacity)
+        @if(!$session->cancelled_at && $session->registrationOpensAt()->isFuture())
+            <p class="muted">Player registration opens {{ $session->registrationOpensAt()->setTimezone($venue->timezone)->format('D, M j, Y · g:i A') }} (48 hours before the session).</p>
+        @elseif(!$session->cancelled_at && $session->ends_at->gt(now()) && $active->count()<$session->capacity)
             <details class="calendar-verify"><summary>Add walk-in player</summary>
                 <form class="form-stack" method="post" action="{{ \App\Services\VenueContext::url('staff.open-play.register',$session->id) }}" data-calendar-form>
                     @csrf
