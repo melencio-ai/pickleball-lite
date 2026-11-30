@@ -268,6 +268,33 @@ try {
     }
     await page.goto(app);
     await page.waitForURL(app+'/venues/'+slug+'/calendar');
+    // Enable rewards for this isolated test venue, then verify the compact header widget.
+    execFileSync('php',['artisan','tinker','--execute='+[
+        '$venue=App\\Models\\Venue::where("slug","pickleball-lite-courts")->firstOrFail();',
+        'Illuminate\\Support\\Facades\\DB::table("venue_subscriptions")->where("venue_id",$venue->id)->update(["status"=>"active","renewal_date"=>now()->addYear()->toDateString()]);',
+    ].join(' ')],{stdio:'pipe'});
+    await page.reload();
+    const rewards=page.locator('.site-header .rewards-widget');
+    const rewardsDrawer=page.getByRole('dialog',{name:'Pickle Lite Rewards',exact:true});
+    await rewards.waitFor();
+    assert.equal(await page.locator('main .rewards-widget').count(),0);
+    assert.equal(await page.locator('.rewards-widget').count(),1);
+    assert.ok(await rewards.evaluate(el=>el.getBoundingClientRect().height<=48),'Desktop reward widget fits the existing header');
+    await rewards.click();
+    await rewardsDrawer.waitFor();
+    await rewardsDrawer.getByRole('button',{name:'Close rewards'}).click();
+    await rewardsDrawer.waitFor({state:'hidden'});
+    assert.equal(await rewards.evaluate(el=>el===document.activeElement),true);
+    await page.setViewportSize({width:320,height:740});
+    await rewards.waitFor();
+    const rewardBounds=await rewards.boundingBox();
+    assert.ok(rewardBounds && rewardBounds.x>=0 && rewardBounds.x+rewardBounds.width<=320 && rewardBounds.height>=44,'Compact mobile reward control is reachable');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Rewards header must not cause horizontal overflow');
+    await rewards.click();
+    await rewardsDrawer.waitFor();
+    await page.keyboard.press('Escape');
+    await rewardsDrawer.waitFor({state:'hidden'});
+    await page.setViewportSize({width:1440,height:900});
     const signedBrand=page.locator('.workspace-venue-brand');
     await signedBrand.waitFor();
     assert.equal(await signedBrand.locator('.workspace-brand-name').textContent(),venueName);
