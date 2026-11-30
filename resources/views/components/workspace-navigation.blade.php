@@ -1,16 +1,6 @@
-@props(['navigation','venue'=>null,'logoUrl'=>null])
+@props(['navigation'])
 <div class="workspace-navigation-top">
     <div class="workspace-more-heading"><strong>More</strong><button type="button" class="quiet" data-mobile-more-close aria-label="Close menu"><x-booking-icon name="x"/></button></div>
-    <a class="workspace-switch" href="{{ route('app.venues') }}" data-workspace-switch-open title="Switch workspace"
-        aria-label="Switch workspace: {{ $navigation['label'] }}" aria-haspopup="dialog" aria-controls="workspace-switcher" aria-expanded="false">
-        @if($venue && $logoUrl)
-            <img class="workspace-switch-logo" src="{{ $logoUrl }}" alt="" width="28" height="28">
-        @else
-            <x-platform-mark class="workspace-switch-logo"/>
-        @endif
-        <span class="workspace-switch-copy"><strong>{{ $navigation['label'] }}</strong><small>{{ $navigation['description'] }}</small></span>
-        <span class="workspace-switch-chevron"><x-workspace-icon name="chevrons"/></span>
-    </a>
 </div>
 <div class="workspace-navigation-scroll" data-nav-context="{{ $navigation['context'] }}">
     @foreach($navigation['groups'] as $caption=>$items)
