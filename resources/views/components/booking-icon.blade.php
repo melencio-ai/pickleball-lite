@@ -30,6 +30,9 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     <path d="M12 18h.01" />
     <path d="M16 18h.01" />
     @break
+@case('list')
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+    @break
 @case('chevron-down')
     <path d="m6 9 6 6 6-6" />
     @break
