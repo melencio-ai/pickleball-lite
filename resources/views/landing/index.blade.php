@@ -116,7 +116,7 @@
 
         <section class="site-band" id="open-play">
             <div class="site-container site-section">
-                <div class="site-section-heading"><p class="site-eyebrow">Play together</p><h2>Upcoming Open Play</h2><p>Find a session that suits your schedule and skill level.</p></div>
+                <div class="site-section-heading"><p class="site-eyebrow">Play together</p><h2>Upcoming Open Play</h2><p>Registration opens 48 hours before each session. Only sessions with available spots are shown.</p></div>
                 <div class="site-session-grid">
                     @forelse($sessions as $session)
                         @php($localStart = $session->starts_at->setTimezone($venue->timezone))
@@ -134,7 +134,7 @@
                             </div>
                         </article>
                     @empty
-                        <div class="site-data-panel site-empty"><x-booking-icon name="calendar-days" /><h3>More games coming soon</h3><p>No upcoming sessions are listed. Check back for new Open Play dates.</p><a class="site-button site-outline" href="{{ \App\Services\VenueContext::url('open-play') }}">View Open Play</a></div>
+                        <div class="site-data-panel site-empty"><x-booking-icon name="calendar-days" /><h3>More games coming soon</h3><p>No sessions are open for registration right now. Check back soon.</p><a class="site-button site-outline" href="{{ \App\Services\VenueContext::url('open-play') }}">View Open Play</a></div>
                     @endforelse
                 </div>
             </div>
