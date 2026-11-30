@@ -73,9 +73,20 @@ class StaffOpenPlayController extends Controller
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['required', 'string', 'regex:'.Schedule::PHONE],
         ]);
-        $openPlay->register(\App\Services\VenueContext::venue(), $session, $data, 'staff');
+        $player = $openPlay->register(\App\Services\VenueContext::venue(), $session, $data, 'staff');
+        $message = 'Player slot held pending payment.';
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'modal_url' => \App\Services\VenueContext::url('staff.calendar.modal', [
+                    'kind' => 'player-payment', 'record' => $player->id,
+                ]),
+            ]);
+        }
 
-        return $this->result($request, 'Player slot held. Share the payment link with the player.');
+        return \App\Services\VenueContext::redirect('staff.open-play.show', [
+            'session' => $session, 'registration' => $player->id, 'focus' => 'share',
+        ])->with('status', $message);
     }
 
     public function action(Request $request, OpenPlay $openPlay, int $session, int $registration, string $action)
