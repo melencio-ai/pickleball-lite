@@ -51,6 +51,7 @@
         @endif
         @if($step === 1)
             <h2 class="booking-icon-label"><x-booking-icon name="calendar-days" /> When do you want to play?</h2>
+            <p class="muted">Registration opens 48 hours before each session. Only sessions with available spots are shown.</p>
             <div class="survey-choices">
                 @forelse($dates as $day => $offers)
                     <a class="survey-choice" href="{{ \App\Services\VenueContext::url('open-play', ['date' => $day]) }}">
@@ -58,7 +59,7 @@
                         <span>{{ $offers->sum(fn ($offer) => $offer->spotsLeft()) }} spots</span>
                     </a>
                 @empty
-                    <p class="notice">No upcoming Open Play sessions yet. Check back soon.</p>
+                    <p class="notice">No Open Play sessions are open for registration right now. Check back soon.</p>
                 @endforelse
             </div>
         @elseif($step === 2)
@@ -75,7 +76,7 @@
                     @endif
                 </article>
             @empty
-                <p class="notice">No sessions for this date. Pick another day.</p>
+                <p class="notice">No sessions are open for registration on this date. Pick another day or check back later.</p>
             @endforelse
         @else
             <h2 class="booking-icon-label"><x-booking-icon name="user-round" /> Who is joining?</h2>
