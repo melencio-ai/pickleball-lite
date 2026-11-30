@@ -25,8 +25,8 @@
         <link rel="stylesheet" href="{{ asset('landing.css') }}?v=theme1">
     @endif
 <link rel="stylesheet" href="/legal.css?v=1">
-<link rel="stylesheet" href="/workspace.css?v=notification-targets1">
-<script src="/workspace.js?v=8" defer></script>
+<link rel="stylesheet" href="/workspace.css?v=single-switcher1">
+<script src="/workspace.js?v=9" defer></script>
 <script src="{{ asset('messenger.js') }}?v=1" defer></script>
 <link rel="stylesheet" href="/brand.css?v=roboto1">
 </head>
@@ -45,14 +45,18 @@
     <header class="site-header">
         <div class="header-inner">
             @if($staffVenue)
-                <a class="brand workspace-venue-brand" href="{{ \App\Services\VenueContext::url('staff.calendar') }}" title="{{ $staffVenue->name }}" @if($appShell) data-mobile-workspace-switch @endif>
+                <a class="brand workspace-venue-brand" href="{{ $appShell ? route('app.venues') : \App\Services\VenueContext::url('staff.calendar') }}"
+                    @if($appShell) data-workspace-switch-open title="Switch workspace: {{ $staffVenue->name }}" aria-label="Switch workspace: {{ $staffVenue->name }}, {{ $navigation['description'] }}" aria-haspopup="dialog" aria-controls="workspace-switcher" aria-expanded="false"
+                    @else title="{{ $staffVenue->name }}" @endif>
                     @if($logoUrl)<img class="workspace-venue-logo" src="{{ $logoUrl }}" alt="" width="32" height="32">
                     @else<x-platform-mark class="workspace-venue-logo"/>@endif
-                    <span class="workspace-brand-name">{{ $staffVenue->name }}</span>
-                    @if($appShell)<span class="mobile-brand-chevron"><x-workspace-icon name="chevron-down"/></span>@endif
+                    @if($appShell)
+                        <span class="workspace-header-identity"><span class="workspace-brand-name">{{ $staffVenue->name }}</span><small>{{ $navigation['description'] }}</small></span>
+                        <span class="workspace-switch-chevron"><x-workspace-icon name="chevrons"/></span>
+                    @else<span class="workspace-brand-name">{{ $staffVenue->name }}</span>@endif
                 </a>
             @else
-                <a class="brand" href="{{ \App\Services\VenueContext::onApp() ? route('app.home') : \App\Services\VenueContext::url('landing') }}" @if($appShell) data-mobile-workspace-switch @endif><x-platform-logo/> @if($appShell)<span class="mobile-brand-chevron"><x-workspace-icon name="chevron-down"/></span>@endif</a>
+                <a class="brand" href="{{ $appShell ? route('app.venues') : (\App\Services\VenueContext::onApp() ? route('app.home') : \App\Services\VenueContext::url('landing')) }}" @if($appShell) data-workspace-switch-open title="Switch workspace" aria-label="Switch workspace: {{ $navigation['label'] }}, {{ $navigation['description'] }}" aria-haspopup="dialog" aria-controls="workspace-switcher" aria-expanded="false" @endif><x-platform-logo/> @if($appShell)<span class="workspace-switch-chevron"><x-workspace-icon name="chevrons"/></span>@endif</a>
             @endif
             @if($appShell)
             @if($rewardsState && !\App\Services\VenueContext::is('settings.rewards'))
@@ -67,7 +71,7 @@
             <nav aria-label="Main navigation" @if($appShell) id="workspace-navigation" class="workspace-navigation" @endif>
                 @if(\App\Services\VenueContext::onApp())
                     @auth
-                        <x-workspace-navigation :navigation="$navigation" :venue="$staffVenue" :logo-url="$logoUrl"/>
+                        <x-workspace-navigation :navigation="$navigation"/>
                     @else
                         <a href="{{ route('product.home') }}">About Pickle Lite</a>
                     @endauth

@@ -94,7 +94,10 @@ try {
     assert.deepEqual(await navigation.locator('.workspace-nav-caption').allTextContents(),['Operations','Online booking','Membership','Administration']);
     assert.equal(await navigation.locator('[data-nav-item="calendar"]').getAttribute('aria-current'),'page');
     assert.equal(await navigation.locator('[data-nav-item^="platform-"]').count(),0);
-    const switchTrigger=page.locator('[data-workspace-switch-open]');
+    const switchTrigger=page.locator('.site-header [data-workspace-switch-open]');
+    assert.equal(await page.locator('[data-workspace-switch-open]').count(),1);
+    assert.equal(await navigation.locator('.workspace-navigation-top').isVisible(),false);
+    assert.equal(await navigation.locator('[data-workspace-switch-open]').count(),0);
     const switchDialog=page.getByRole('dialog',{name:'Switch workspace',exact:true});
     await switchTrigger.click();
     await switchDialog.waitFor();
@@ -106,7 +109,7 @@ try {
     await page.getByRole('button',{name:'Toggle navigation'}).click();
     assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('workspace-collapsed')));
     assert.ok(await navigation.getByRole('link',{name:'Calendar',exact:true}).isVisible());
-    assert.ok(await switchTrigger.locator('.workspace-switch-mark,.workspace-switch-logo').isVisible(),'Collapsed switcher retains its icon or logo');
+    assert.ok(await switchTrigger.locator('.workspace-venue-logo').isVisible(),'Collapsed switcher retains its icon or logo');
     await switchTrigger.click();
     await switchDialog.waitFor();
     await switchDialog.getByRole('button',{name:'Close workspace switcher'}).click();
@@ -124,7 +127,7 @@ try {
     assert.ok(bar && Math.abs(bar.y+bar.height-740)<2 && bar.width<=320);
     for(const tab of await mobileNav.locator('.workspace-tab').all()){const box=await tab.boundingBox();assert.ok(box && box.width>=48 && box.height>=48);}
     assert.equal(await page.getByRole('button',{name:'Toggle navigation'}).isVisible(),false);
-    await page.locator('[data-mobile-workspace-switch]').click();
+    await switchTrigger.click();
     await switchDialog.waitFor();
     await switchDialog.getByRole('button',{name:'Close workspace switcher'}).click();
     await switchDialog.waitFor({state:'hidden'});
@@ -333,9 +336,15 @@ try {
     assert.equal(await signedBrand.locator('.workspace-brand-name').textContent(),venueName);
     assert.equal(await signedBrand.locator('img').getAttribute('src'),venueLogo);
     await signedBrand.locator('img').evaluate(img=>img.decode());
-    assert.equal(await page.locator('.workspace-switch-logo').getAttribute('src'),venueLogo);
+    assert.equal(await page.locator('img[src="'+venueLogo+'"]').count(),1);
+    assert.equal(await signedBrand.getAttribute('aria-haspopup'),'dialog');
     assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),venueLogo);
-    assert.equal(await signedBrand.getAttribute('href'),app+'/venues/'+slug+'/calendar');
+    assert.equal(await signedBrand.getAttribute('href'),app+'/venues');
+    await signedBrand.click();
+    await switchDialog.waitFor();
+    await page.keyboard.press('Escape');
+    await switchDialog.waitFor({state:'hidden'});
+    assert.equal(await signedBrand.evaluate(el=>el===document.activeElement),true);
     for(const label of ['Previous day','Next day','Refresh calendar','New']) {
         const control=page.locator('[aria-label="'+label+'"]').or(page.getByRole('link',{name:label,exact:true})).first();
         const icon=control.locator('svg.booking-icon');
