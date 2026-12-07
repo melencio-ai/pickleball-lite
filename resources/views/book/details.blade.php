@@ -14,7 +14,7 @@
         <input type="hidden" name="court_id" value="{{ $selection['court']->id }}">
         <input type="hidden" name="start" value="{{ $selectedStart }}">
         <input type="hidden" name="quoted_total" value="{{ $selection['slots'][$selectedStart]['total'] }}">
-        <label>Full name<input name="customer_name" value="{{ is_string(old('customer_name')) ? old('customer_name') : '' }}" maxlength="100" autocomplete="name" required></label>
+        <label>Full name<input name="customer_name" value="{{ is_string(old('customer_name')) ? old('customer_name') : (auth()->user()?->name ?? '') }}" maxlength="100" autocomplete="name" required></label>
         <label>Mobile number<input name="customer_phone" type="tel" value="{{ is_string(old('customer_phone')) ? old('customer_phone') : '' }}" maxlength="32" autocomplete="tel" required></label>
         @php($legal = \App\Services\LegalPolicies::context($venue))
             <details class="compact-policy">
