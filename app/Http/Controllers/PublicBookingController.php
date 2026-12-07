@@ -28,9 +28,10 @@ class PublicBookingController extends Controller
         $today = CarbonImmutable::today($venue->timezone);
         $lastDay = $today->addDays($venue->advance_days);
         $date = $request->query('date');
-        if (Validator::make(['date' => $date], ['date' => [
+        $validDate = ! Validator::make(['date' => $date], ['date' => [
             'required', 'date_format:Y-m-d', 'after_or_equal:'.$today->toDateString(), 'before_or_equal:'.$lastDay->toDateString(),
-        ]])->fails()) {
+        ]])->fails();
+        if (! $validDate) {
             $date = $today->toDateString();
         }
         $requested = $request->query('duration');
@@ -38,14 +39,21 @@ class PublicBookingController extends Controller
             ? (int) $requested : $venue->defaultDuration();
         $courts = $schedule->availability($venue, $date, $duration);
 
-        $selectedCourt = $request->query('court');
-        $selectedStart = $request->query('start');
+        $selectedCourt = $validDate ? $request->query('court') : null;
+        $requestedStart = $validDate ? $request->query('start') : null;
+        $selectedStart = is_string($requestedStart) && preg_match(Schedule::START_TIME, $requestedStart) ? $requestedStart : null;
         $selection = collect($courts)->first(fn ($offer) => (string) $offer['court']->id === $selectedCourt
             && is_string($selectedStart) && isset($offer['slots'][$selectedStart]));
 
         $media = $venue->media()->get(['kind', 'version'])->keyBy('kind');
 
-        return view('book.index', compact('venue', 'date', 'duration', 'courts', 'today', 'lastDay', 'selection', 'selectedStart', 'media'));
+        $data = compact('venue', 'date', 'duration', 'courts', 'today', 'lastDay', 'selection', 'selectedStart', 'media');
+
+        if ($request->query('partial') === '1') {
+            return response()->view('book.survey', $data)->header('Cache-Control', 'private, no-store');
+        }
+
+        return view('book.index', $data);
     }
 
     public function store(Request $request, Schedule $schedule)
