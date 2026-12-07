@@ -89,7 +89,7 @@ try {
     const durationKey = await otherDuration.getAttribute('data-booking-focus');
     await otherDuration.click();
     await page.waitForFunction(key=>document.querySelector('.booking-duration.is-selected')?.dataset.bookingFocus===key && !document.querySelector('[data-booking-panel]')?.hasAttribute('aria-busy'),durationKey);
-    assert.equal(await page.evaluate(()=>window.__bookingDocumentMarker'),'duration-document','Duration change must refresh only the panel');
+    assert.equal(await page.evaluate(()=>window.__bookingDocumentMarker),'duration-document','Duration change must refresh only the panel');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Duration and court step must fit mobile viewport');
     console.log('Four-step booking smoke passed: mobile date strip, court counts, in-place date and duration refresh.');
     await page.setViewportSize({width:390,height:844});
