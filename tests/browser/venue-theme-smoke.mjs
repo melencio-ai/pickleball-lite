@@ -38,8 +38,8 @@ async function verifyBrand(color, onColor, mobile) {
     assert.equal(await style('.booking-banner','color'),rgb(onColor));
     await page.goto(base+'/book?step=1');
     assert.equal(await style('.survey-progress .complete','backgroundColor'),rgb(ink));
-    assert.equal(await style('.booking-button','backgroundColor'),rgb(color));
-    assert.equal(await style('.booking-button','color'),rgb(onColor));
+    assert.equal(await style('.booking-date.is-selected','backgroundColor'),rgb(color));
+    assert.equal(await style('.booking-date.is-selected','color'),rgb(onColor));
     await page.goto(base+'/open-play');
     assert.equal(await style('.survey-progress .complete','backgroundColor'),rgb(ink));
     await page.goto(base+'/staff/calendar');

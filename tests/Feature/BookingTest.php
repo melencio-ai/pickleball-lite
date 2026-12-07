@@ -40,34 +40,58 @@ class BookingTest extends TestCase
             ->assertSee(strtoupper($booking->reference))->assertSee('Due at venue')->assertDontSee('09171234567');
     }
 
-    public function test_survey_shows_one_question_at_a_time_and_filters_courts_by_start(): void
+    public function test_four_step_survey_shows_date_availability_and_rechecks_duration_and_court(): void
     {
         $date = '2030-01-11';
         $court = $this->venue->courts()->firstOrFail();
         $base = ['date' => $date, 'duration' => 60];
         $this->get(route('book', ['step' => 1]))->assertOk()
-            ->assertSee('Step 1 of 6')->assertSee('When do you want to play?')->assertDontSee('Add your details');
-        $this->get(route('book', ['step' => 2] + $base))->assertOk()
-            ->assertSee('Step 2 of 6')->assertSee('How long do you want to play?');
-        $this->get(route('book', ['step' => 3] + $base))->assertOk()
-            ->assertSee('Step 3 of 6')->assertSee('What time do you want to start?');
-        $this->get(route('book', ['step' => 4, 'start' => '19:00'] + $base))->assertOk()
-            ->assertSee('Step 4 of 6')->assertSee('Which court do you prefer?')->assertSee($court->name)->assertSee('₱400.00');
+            ->assertSee('Step 1 of 4')->assertSee('January 2030')
+            ->assertSee('Available start times')->assertSee('Next dates')->assertDontSee('Add your details');
+        $this->get(route('book', ['step' => 1] + $base))->assertOk()
+            ->assertSee('data-booking-slot="19:00"', false)->assertSee('available');
+        $this->get(route('book', ['step' => 1, 'partial' => 1] + $base))->assertOk()
+            ->assertSee('data-booking-panel', false)->assertDontSee('<html', false)
+            ->assertSee('data-booking-slot="19:00"', false);
+        $this->get(route('book', ['step' => 2, 'start' => '19:00'] + $base))->assertOk()
+            ->assertSee('Step 2 of 4')->assertSee('Choose duration and court')
+            ->assertSee($court->name)->assertSee('₱400.00');
+        $this->get(route('book', ['step' => 2, 'start' => '19:00', 'duration' => 300, 'date' => $date]))->assertOk()
+            ->assertSee('Step 2 of 4')->assertSee('No courts are available for the full duration')
+            ->assertDontSee('data-booking-court="'.$court->id.'"', false);
+        $this->get(route('book', ['step' => 3, 'start' => '19:00', 'court' => $court->id] + $base))->assertOk()
+            ->assertSee('Step 3 of 4')->assertSee('Who is this booking for?')->assertSee('Add your details')->assertSee('quoted_total');
         $this->get(route('book', ['step' => 5, 'start' => '19:00', 'court' => $court->id] + $base))->assertOk()
-            ->assertSee('Step 5 of 6')->assertSee('Who is this booking for?')->assertSee('Add your details')->assertSee('quoted_total');
-        $this->get(route('book', ['step' => 4, 'start' => '00:00'] + $base))->assertOk()
-            ->assertSee('Step 3 of 6')->assertDontSee('Add your details');
+            ->assertSee('Step 3 of 4')->assertSee('Add your details');
+        $this->get(route('book', ['step' => 2, 'start' => 'invalid'] + $base))->assertOk()
+            ->assertSee('Step 1 of 4')->assertDontSee('Add your details');
+        $this->get(route('book', ['step' => 3, 'start' => '19:00', 'court' => $court->id, 'date' => '2000-01-01', 'duration' => 60]))->assertOk()
+            ->assertSee('Step 1 of 4')->assertDontSee('Add your details');
         $this->assertDatabaseCount('bookings', 0);
         $this->post(route('book.store'), $this->bookingData())->assertRedirect(route('book.confirmed'));
-        $this->get(route('book', ['step' => 4, 'start' => '19:00'] + $base))->assertOk()
-            ->assertDontSee($court->name);
-        $this->get(route('book.confirmed'))->assertOk()->assertSee('Step 6 of 6')->assertSee('Your court is booked!');
+        $this->get(route('book', ['step' => 2, 'start' => '19:00'] + $base))->assertOk()
+            ->assertDontSee('data-booking-court="'.$court->id.'"', false);
+        $this->get(route('book', ['step' => 3, 'start' => '19:00', 'court' => $court->id] + $base))->assertOk()
+            ->assertSee('Step 2 of 4')->assertDontSee('Add your details');
+        $this->get(route('book.confirmed'))->assertOk()->assertSee('Step 4 of 4')->assertSee('Your court is booked!');
+    }
+
+    public function test_date_strip_respects_booking_window_and_refreshes_closed_dates(): void
+    {
+        $this->venue->update(['advance_days' => 6]);
+        $this->get(route('book', ['step' => 1, 'date' => '2030-01-15', 'duration' => 60]))->assertOk()
+            ->assertSee('Previous dates')->assertSee('Next dates unavailable')
+            ->assertSee('data-booking-focus="date-2030-01-16"', false)
+            ->assertDontSee('data-booking-focus="date-2030-01-17"', false);
+        $this->venue->closures()->create(['date' => '2030-01-11', 'reason' => 'Maintenance']);
+        $this->get(route('book', ['step' => 1, 'date' => '2030-01-11', 'duration' => 60, 'partial' => 1]))->assertOk()
+            ->assertSee('No court times are available')->assertDontSee('data-booking-slot=', false);
     }
 
     public function test_booking_durations_from_one_to_five_hours(): void
     {
         $this->assertSame([60, 90, 120, 150, 180, 210, 240, 270, 300], $this->venue->durations());
-        $this->get(route('book', ['step' => 2, 'date' => '2030-01-11']))
+        $this->get(route('book', ['step' => 2, 'date' => '2030-01-11', 'start' => '19:00']))
             ->assertOk()->assertSee('1 hour')->assertSee('1 hour and 30 minutes')
             ->assertSee('2 hours and 30 minutes')->assertSee('4 hours and 30 minutes')->assertSee('5 hours');
 

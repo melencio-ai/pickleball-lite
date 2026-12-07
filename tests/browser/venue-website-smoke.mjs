@@ -53,7 +53,45 @@ try {
     await page.getByRole('heading',{name:'When do you want to play?'}).waitFor();
     await page.goto(base + '/?step=2');
     await page.waitForURL('**/book?*');
-    await page.getByRole('heading',{name:'How long do you want to play?'}).waitFor();
+    // Old duration-only links now land on date/time selection.
+    await page.getByRole('heading',{name:'When do you want to play?'}).waitFor();
+    const panel = page.locator('[data-booking-panel]');
+    await panel.getByText('Step 1 of 4',{exact:true}).waitFor();
+    await page.locator('.booking-month').waitFor();
+    await page.setViewportSize({width:320,height:740});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Date strip must fit mobile viewport');
+    await page.evaluate(()=>window.__bookingDocumentMarker='same-document');
+    const nextDate = page.locator('.booking-date:not(.is-selected)').first();
+    const dateKey = await nextDate.getAttribute('data-booking-focus');
+    await nextDate.click();
+    await page.waitForFunction(key=>document.querySelector('.booking-date[aria-current="date"]')?.dataset.bookingFocus===key && !document.querySelector('[data-booking-panel]')?.hasAttribute('aria-busy'),dateKey);
+    assert.equal(await page.evaluate(()=>window.__bookingDocumentMarker),'same-document','Date change must refresh the panel without navigation');
+    const nextDates = page.getByRole('link',{name:'Next dates',exact:true});
+    if (await nextDates.isVisible()) {
+        const previousDate = await page.locator('.booking-date.is-selected').getAttribute('data-booking-focus');
+        await nextDates.click();
+        await page.waitForFunction(key=>document.querySelector('.booking-date.is-selected')?.dataset.bookingFocus!==key && !document.querySelector('[data-booking-panel]')?.hasAttribute('aria-busy'),previousDate);
+        assert.equal(await page.evaluate(()=>window.__bookingDocumentMarker),'same-document');
+        await page.getByRole('link',{name:'Previous dates',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('.booking-date-arrow[aria-disabled="true"]')?.getAttribute('aria-label')==='Previous dates unavailable' && !document.querySelector('[data-booking-panel]')?.hasAttribute('aria-busy'));
+    }
+    // Choose a future date, then select a real available slot and a duration.
+    await page.locator('.booking-date:not(.is-selected)').first().click();
+    await page.waitForFunction(()=>!document.querySelector('[data-booking-panel]')?.hasAttribute('aria-busy'));
+    const availableSlot = panel.locator('[data-booking-slot]').first();
+    await availableSlot.waitFor();
+    assert.match(await availableSlot.textContent(),/\d+ courts? available/);
+    await availableSlot.click();
+    await panel.getByText('Step 2 of 4',{exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Choose duration and court'}).waitFor();
+    await page.evaluate(()=>window.__bookingDocumentMarker='duration-document');
+    const otherDuration = page.locator('.booking-duration:not(.is-selected)').first();
+    const durationKey = await otherDuration.getAttribute('data-booking-focus');
+    await otherDuration.click();
+    await page.waitForFunction(key=>document.querySelector('.booking-duration.is-selected')?.dataset.bookingFocus===key && !document.querySelector('[data-booking-panel]')?.hasAttribute('aria-busy'),durationKey);
+    assert.equal(await page.evaluate(()=>window.__bookingDocumentMarker),'duration-document','Duration change must refresh only the panel');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Duration and court step must fit mobile viewport');
+    console.log('Four-step booking smoke passed: mobile date strip, court counts, in-place date and duration refresh.');
     await page.setViewportSize({width:390,height:844});
     await page.goto(base + '/');
     const cta = page.locator('.site-mobile-cta');

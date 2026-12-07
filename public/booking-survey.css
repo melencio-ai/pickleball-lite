@@ -1,0 +1,32 @@
+/* Scoped to the public court reservation survey. */
+.four-step-survey .survey-progress { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.four-step-survey .survey-back { display: inline-flex; align-items: center; gap: .15rem; }
+.four-step-survey h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.four-step-survey .booking-date-picker, .four-step-survey .booking-availability, .four-step-survey .booking-duration-picker { min-width: 0; }
+.four-step-survey .booking-month { text-align: center; font-weight: 700; margin: 0 0 .55rem; }
+.four-step-survey .booking-date-strip { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; align-items: center; gap: .3rem; }
+.four-step-survey .booking-date-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.four-step-survey .booking-date-arrow { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: .5rem; color: var(--brand-ink); text-decoration: none; }
+.four-step-survey .booking-date-arrow:hover { background: var(--brand-soft); }
+.four-step-survey .booking-date-arrow[aria-disabled=true] { opacity: .35; }
+.four-step-survey .booking-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-height: 70px; min-width: 0; padding: .3rem 0; border: 1px solid var(--brand-border); border-radius: .5rem; background: var(--brand-tint); color: var(--brand-ink); text-decoration: none; font-size: .72rem; line-height: 1.15; }
+.four-step-survey .booking-date strong { font-size: 1.12rem; }
+.four-step-survey .booking-date small { font-size: .65rem; }
+.four-step-survey .booking-date:hover, .four-step-survey .booking-duration:hover { background: var(--brand-soft); }
+.four-step-survey .booking-date.is-selected, .four-step-survey .booking-duration.is-selected { background: var(--brand-primary); color: var(--brand-on-primary); border-color: var(--brand-primary); }
+.four-step-survey .survey-choice.is-selected:not(.booking-duration) { border-color: var(--brand-ink); background: var(--brand-soft); }
+.four-step-survey .booking-time-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.1rem), 1fr)); gap: .4rem; margin-top: .5rem; }
+.four-step-survey .booking-time-grid .slot { gap: .15rem; padding: .45rem .2rem; text-align: center; white-space: normal; }
+.four-step-survey .booking-time-grid .slot small { font-size: .68rem; font-weight: 500; }
+.four-step-survey .booking-duration-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .4rem; margin-top: .5rem; }
+.four-step-survey .booking-duration { justify-content: center; text-align: center; min-height: 44px; padding: .4rem; font-size: .8rem; font-weight: 650; }
+.four-step-survey .booking-availability > .muted { margin: 0 0 .45rem; font-size: .8rem; }
+.four-step-survey .survey-loading { margin: 0; font-size: .8rem; }
+.four-step-survey[aria-busy=true] .booking-availability { opacity: .45; pointer-events: none; }
+@media(max-width: 380px) {
+    .four-step-survey { padding: .75rem; }
+    .four-step-survey .booking-date-strip { grid-template-columns: 24px minmax(0, 1fr) 24px; gap: .2rem; }
+    .four-step-survey .booking-date-days { gap: .2rem; }
+    .four-step-survey .booking-date { font-size: .66rem; }
+    .four-step-survey .booking-date small { font-size: .6rem; }
+}
